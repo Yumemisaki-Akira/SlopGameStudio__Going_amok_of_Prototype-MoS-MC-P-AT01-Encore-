@@ -1,0 +1,3513 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>試作品MoS-MC!P+AT01の暴走-Encore-</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f8fffc;
+      color: #1e293b;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .mint-shadow {
+      box-shadow: 0 8px 24px rgba(62, 180, 137, 0.18), 0 2px 6px rgba(128, 229, 255, 0.25);
+    }
+    .mint-btn {
+      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mint-btn:hover {
+      transform: translateY(-1px);
+    }
+    .mint-btn:active {
+      transform: scale(0.97);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(162, 228, 184, 0.2);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #3EB489;
+      border-radius: 999px;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(62, 180, 137, 0.55)); }
+      50% { filter: drop-shadow(0 0 14px rgba(128, 229, 255, 0.85)); }
+    }
+    .logo-glow {
+      animation: pulseGlow 3s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full overflow-hidden bg-white">
+
+  <!-- ゲームパッド接続ステータス（画面左上に小さく常時表示） -->
+  <div id="gamepadStatus" class="fixed top-2 left-2 z-50 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/85 backdrop-blur-sm border border-[#3EB489]/40 text-slate-700 shadow-sm pointer-events-none flex items-center gap-1.5">
+    <span id="gamepadDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+    <span id="gamepadText">Gamepad: 未接続</span>
+  </div>
+
+  <!-- メインキャンバス -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- ==================== タイトル画面 ==================== -->
+  <div id="titleScreen" class="fixed inset-0 z-20 flex flex-col items-center justify-center px-4 py-4 bg-gradient-to-b from-white via-[#f4fdf9] to-[#e6f9f5] overflow-y-auto">
+    <!-- 背景装飾グリッド -->
+    <div class="absolute inset-0 pointer-events-none opacity-35" style="background-image: radial-gradient(#3EB489 1px, transparent 1px), radial-gradient(#80E5FF 1px, #ffffff 1px); background-size: 36px 36px; background-position: 0 0, 18px 18px;"></div>
+
+    <!-- タイトルロゴ (タイトル.png または代替グラフィック) -->
+    <div class="relative z-10 w-full max-w-2xl flex justify-center mb-3 sm:mb-4">
+      <canvas id="titleLogoCanvas" width="960" height="270" class="w-full max-h-[24vh] object-contain rounded-2xl logo-glow"></canvas>
+    </div>
+
+    <!-- 難易度表示 (難易度:{難易度}) -->
+    <div id="titleDifficultyDisplay" class="relative z-10 mb-3 px-6 py-1.5 rounded-full bg-white border-2 border-[#3EB489] text-[#1f6f54] font-extrabold text-base sm:text-lg tracking-wider mint-shadow">
+      難易度:Normal
+    </div>
+
+    <!-- メニューボタン群（仕様順） -->
+    <div id="titleMenuContainer" class="relative z-10 w-full max-w-xs sm:max-w-sm flex flex-col gap-2.5">
+      <button id="btnStart" data-index="0" class="menu-item mint-btn w-full py-2.5 sm:py-3 px-5 rounded-xl font-bold text-base sm:text-lg border-2 text-center shadow-sm">
+        スタート
+      </button>
+      <button id="btnDifficulty" data-index="1" class="menu-item mint-btn w-full py-2.5 sm:py-3 px-5 rounded-xl font-bold text-base sm:text-lg border-2 text-center shadow-sm">
+        難易度変更
+      </button>
+      <button id="btnScoreboard" data-index="2" class="menu-item mint-btn w-full py-2.5 sm:py-3 px-5 rounded-xl font-bold text-base sm:text-lg border-2 text-center shadow-sm">
+        スコアボード
+      </button>
+      <button id="btnControlMode" data-index="3" class="menu-item mint-btn w-full py-2.5 sm:py-3 px-5 rounded-xl font-bold text-base sm:text-lg border-2 text-center shadow-sm">
+        操作モード変更
+      </button>
+      <button id="btnHowTo" data-index="4" class="menu-item mint-btn w-full py-2.5 sm:py-3 px-5 rounded-xl font-bold text-base sm:text-lg border-2 text-center shadow-sm">
+        遊び方
+      </button>
+    </div>
+
+    <!-- 現在の操作モード控えめ表示 -->
+    <div id="titleModeHint" class="relative z-10 mt-2.5 text-xs font-semibold text-[#2d8a68]">
+      現在の操作モード: スタンダード
+    </div>
+
+    <!-- アセット一括ロード用控えめUI（隅に配置） -->
+    <div class="fixed bottom-2 right-2 z-30 flex items-center gap-1.5">
+      <label for="assetFolderInput" class="cursor-pointer px-2.5 py-1 rounded-lg bg-white/80 hover:bg-white border border-[#3EB489]/40 text-[11px] font-semibold text-slate-600 shadow-sm transition">
+        📁 素材読込 (<span id="loadedAssetCount">内蔵シンセ/描画</span>)
+      </label>
+      <input id="assetFolderInput" type="file" multiple accept="image/*,audio/*" class="hidden" />
+    </div>
+  </div>
+
+  <!-- ==================== スコアボード画面 ==================== -->
+  <div id="scoreboardScreen" class="hidden fixed inset-0 z-20 flex flex-col items-center justify-center px-4 py-6 bg-gradient-to-b from-white via-[#f2fcf8] to-[#e2f7f2]">
+    <div class="w-full max-w-lg bg-white/95 backdrop-blur-md rounded-3xl border-2 border-[#3EB489] p-5 sm:p-6 mint-shadow flex flex-col max-h-[88vh]">
+      <!-- 表示している記録の種類 -->
+      <div class="flex items-center justify-between gap-2 pb-3 border-b-2 border-[#A2E4B8]">
+        <button id="sbPrevBtn" class="hidden px-3.5 py-2 rounded-xl bg-[#e8faf3] hover:bg-[#d1f5e7] text-[#1f6f54] font-extrabold text-lg border border-[#3EB489]">
+          ←
+        </button>
+        <h2 id="sbCategoryTitle" class="flex-1 text-center text-xl sm:text-2xl font-black text-[#1f6f54] tracking-wide">
+          Normalスコア
+        </h2>
+        <button id="sbNextBtn" class="hidden px-3.5 py-2 rounded-xl bg-[#e8faf3] hover:bg-[#d1f5e7] text-[#1f6f54] font-extrabold text-lg border border-[#3EB489]">
+          →
+        </button>
+      </div>
+
+      <!-- その種類に属する全てのスコア -->
+      <div id="sbListContainer" class="custom-scroll flex-1 overflow-y-auto my-3 pr-1 space-y-2 min-h-[240px]">
+        <!-- JSで動的描画 -->
+      </div>
+
+      <!-- 操作ガイド / 戻るボタン -->
+      <div id="sbStandardHint" class="text-center text-xs sm:text-sm font-semibold text-slate-500 pt-2 border-t border-slate-200">
+        上下キー: スクロール ／ 左右キー: 種類変更 ／ Xキー: 戻る
+      </div>
+      <div id="sbSimpleFooter" class="hidden pt-2">
+        <button id="sbBackBtn" class="mint-btn w-full py-2.5 rounded-xl bg-[#3EB489] text-white font-bold text-base shadow">
+          戻る
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 遊び方画面 ==================== -->
+  <div id="howtoScreen" class="hidden fixed inset-0 z-20 flex flex-col items-center justify-center px-4 py-6 bg-gradient-to-b from-white via-[#f3fcf9] to-[#e4f8f4]">
+    <div class="w-full max-w-2xl bg-white/95 backdrop-blur-md rounded-3xl border-2 border-[#3EB489] p-6 sm:p-8 mint-shadow space-y-3 text-slate-800">
+      <div class="space-y-2.5 text-sm sm:text-base font-semibold leading-relaxed">
+        <p class="text-[#268462] font-extrabold text-base sm:text-lg border-b border-[#A2E4B8] pb-1">・スタンダードモード</p>
+        <p class="pl-2">←↑↓→:移動</p>
+        <p class="pl-2">ZキーとLボタン及びZLボタンとAボタン:決定/Zバスター、低速移動時はマルチオプションジェット召喚</p>
+        <p class="pl-2">XキーとBボタン:戻る/低速移動</p>
+        <p class="pl-2">ShiftキーとRボタン及びZRボタン:通常弾、低速移動時は追尾弾</p>
+        <p class="pl-2">TキーとXボタン:なんか知らんけど対応しているらしい。使い方は不明。</p>
+        <p class="text-[#268462] font-extrabold text-base sm:text-lg border-b border-[#A2E4B8] pt-3 pb-1">・シンプルモード</p>
+        <p class="pl-2">スマホとかで直感的に操作できます。見りゃ分かる</p>
+      </div>
+      <div class="pt-4 text-center text-xs sm:text-sm font-bold text-[#3EB489] animate-pulse">
+        ※ いずれかのキー押下 または 画面タップ・クリックでタイトルへ戻ります
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ゲーム中HUDオーバーレイ ==================== -->
+  <div id="gameHud" class="hidden fixed inset-0 z-10 pointer-events-none">
+    <!-- 画面上部: 敵体力ゲージ群 -->
+    <div id="bossGaugeContainer" class="w-full max-w-3xl mx-auto pt-2 px-3 sm:px-6 flex flex-col gap-1.5">
+      <!-- 動的に追加 -->
+    </div>
+
+    <!-- 画面右上: ステータス常時表示 -->
+    <div class="fixed top-2 right-2 sm:top-3 sm:right-3 flex flex-col items-end gap-1 pointer-events-none">
+      <div class="px-3 py-2 rounded-2xl bg-slate-900/75 backdrop-blur-md border border-[#80E5FF]/50 text-white text-xs sm:text-sm font-bold leading-snug shadow-lg text-right">
+        <div id="hudHp" class="text-[#80E5FF]">自機HP:0/0</div>
+        <div id="hudLives" class="text-[#A2E4B8]">残機：0</div>
+        <div id="hudEnergy" class="text-amber-300">エネルギー:0</div>
+        <div id="hudGraze" class="text-emerald-300">グレイズ：0</div>
+        <div id="hudScore" class="text-white">スコア：0</div>
+        <div id="hudTime" class="text-sky-200">タイム:0.00</div>
+      </div>
+
+      <!-- シンプルモード専用ボタン（レーザー・オプション） -->
+      <div id="simpleActionButtons" class="hidden flex flex-col gap-2 mt-1 pointer-events-auto">
+        <button id="btnSimpleLaser" class="mint-btn px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#3EB489] to-[#2b936d] text-white font-extrabold text-xs sm:text-sm border border-white/60 shadow-lg">
+          レーザー
+        </button>
+        <button id="btnSimpleOption" class="mint-btn px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#38bdf8] to-[#0284c7] text-white font-extrabold text-xs sm:text-sm border border-white/60 shadow-lg">
+          オプション
+        </button>
+      </div>
+    </div>
+
+    <!-- 画面中央メッセージ表示エリア（ボス1最終演出セリフ用） -->
+    <div id="centerDialogueBox" class="hidden fixed inset-0 flex items-center justify-center px-6 pointer-events-none">
+      <div id="centerDialogueText" class="px-6 py-4 rounded-2xl bg-black/75 backdrop-blur-sm text-center font-black text-lg sm:text-2xl md:text-3xl tracking-wider leading-relaxed shadow-2xl max-w-3xl">
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ゲーム終了処理オーバーレイ ==================== -->
+  <div id="endScreen" class="hidden fixed inset-0 z-30 flex flex-col items-center justify-center px-4 bg-black/75 backdrop-blur-md">
+    <div class="w-full max-w-md bg-white/95 rounded-3xl border-2 border-[#3EB489] p-6 sm:p-8 text-center shadow-2xl space-y-4">
+      <h2 id="endTitleText" class="text-3xl sm:text-4xl font-black tracking-wider">Game Over</h2>
+      <div id="endScoreText" class="text-xl sm:text-2xl font-extrabold text-slate-800">スコア:0</div>
+      <div id="endTimeText" class="hidden text-base font-bold text-slate-600">タイム:0.00秒</div>
+
+      <!-- 名前入力フォーム -->
+      <div id="endInputSection" class="space-y-3 pt-2">
+        <label for="playerNameInput" class="block text-xs sm:text-sm font-bold text-slate-600">
+          プレイヤー名を入力して Enter キーで登録
+        </label>
+        <input id="playerNameInput" type="text" maxlength="16" placeholder="暁月夢生"
+          class="w-full px-4 py-2.5 rounded-xl border-2 border-[#3EB489] focus:outline-none focus:ring-2 focus:ring-[#80E5FF] text-center font-bold text-base text-slate-800 bg-white" />
+        <button id="endSubmitBtn" class="mint-btn w-full py-2.5 rounded-xl bg-[#3EB489] hover:bg-[#329b74] text-white font-bold text-sm sm:text-base shadow">
+          登録する (Enter)
+        </button>
+      </div>
+
+      <!-- 登録後メッセージ -->
+      <div id="endThanksMessage" class="hidden pt-3 text-lg sm:text-xl font-black tracking-wide">
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /**
+   * ============================================================================
+   * 1. 仕様書指定の内部状態変数（関数群）と初期値
+   * ============================================================================
+   */
+  const state = {
+    自機HP: 0,
+    自機残りHP: 0,
+    自機残機: 0,
+    ボス1WaveHP: 0,
+    ボス1残りWaveHP: 0,
+    ボス2WaveHP: 0,
+    ボス2残りWaveHP: 0,
+    堕天使HP: 0,
+    堕天使残りHP: 0,
+    猫耳HP: 0,
+    猫耳残りHP: 0,
+    グレイズ: 0,
+    グレイズスコア: 0,
+    エネルギー: 0,
+    難易度: 'Normal',
+    タイム: 0,
+    スコア: 0,
+    操作モード: 'スタンダード',
+    通常強化: 0,
+    特殊強化: 0
+  };
+
+  /**
+   * ============================================================================
+   * 2. アセット管理システム（実ファイル自動読込 + フォルダ一括読込 + 代替生成）
+   * ============================================================================
+   */
+  const IMAGE_NAMES = [
+    '223弾.png',
+    'サイバーバレット.png',
+    'サイバービットシュートレーザー.png',
+    'サイバービットスピンレーザー.png',
+    'サイバービットローンチミサイル.png',
+    'サイバーミサイル.png',
+    'サイバーレーザー.png',
+    'ソウルエネルギー223弾.png',
+    'タイトル.png',
+    'ハイパーレーザー.png',
+    'バレッテルのスプライト.png',
+    'ファントムレーザー.png',
+    'フリーズボール.png',
+    'マルチオプションジェット.png',
+    'メタル223弾.png',
+    'メタルバレット.png',
+    'メタルミサイル.png',
+    '暁月夢生のスプライト.png',
+    '試作品MoS-GG!P+ReAT01FMCのスプライト.png',
+    '試作品MoS-MC!P+AT01のスプライト.png',
+    '猫耳changのスプライト.png'
+  ];
+
+  const AUDIO_NAMES = [
+    'maou_24_ikanago_no_uta.mp3',
+    'カーソル移動5.mp3',
+    'キックの素振り3.mp3',
+    'キャンセル9.mp3',
+    'サブマシンガン発射2.mp3',
+    'データ表示3.mp3',
+    'レーザー.mp3',
+    'レーザーチャージ.mp3',
+    '決定ボタンを押す9.mp3',
+    '情動カタルシス.mp3',
+    '狙撃銃発射.mp3',
+    '刀を鞘にしまう1.mp3',
+    '氷魔法2.mp3'
+  ];
+
+  const assets = {
+    images: {},
+    audioBuffers: {},
+    audioElements: {},
+    loadedFilesCount: 0
+  };
+
+  // プロシージャル高精細スプライト生成（実画像が存在しない場合の完全代替）
+  function createProceduralImage(name) {
+    const c = document.createElement('canvas');
+    const ctx = c.getContext('2d');
+
+    if (name === '暁月夢生のスプライト.png') {
+      c.width = 237; c.height = 488;
+      // サイバー少女シルエット（ミントグリーン＆ホワイト＆ダークネイビー装甲）
+      const grad = ctx.createLinearGradient(0, 40, 0, 460);
+      grad.addColorStop(0, '#80E5FF');
+      grad.addColorStop(0.5, '#3EB489');
+      grad.addColorStop(1, '#1e293b');
+      // 翼・マント
+      ctx.fillStyle = 'rgba(62, 180, 137, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(118, 120); ctx.lineTo(15, 340); ctx.lineTo(80, 310); ctx.lineTo(118, 220);
+      ctx.lineTo(156, 310); ctx.lineTo(222, 340); ctx.closePath(); ctx.fill();
+      // 胴体ドレスアーマー
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#3EB489';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(118, 110); ctx.lineTo(75, 290); ctx.lineTo(161, 290); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // コアクリスタル
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(118, 175, 16, 0, Math.PI * 2); ctx.fill();
+      // 頭部・ツインテール風ユニット
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(118, 75, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#A2E4B8';
+      ctx.beginPath(); ctx.arc(118, 78, 26, 0, Math.PI * 2); ctx.fill();
+      // サイバーバイザー
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(92, 68, 52, 12);
+      // 脚部ブースター
+      ctx.fillStyle = grad;
+      ctx.fillRect(92, 290, 18, 160);
+      ctx.fillRect(127, 290, 18, 160);
+    } else if (name === '試作品MoS-MC!P+AT01のスプライト.png') {
+      c.width = 248; c.height = 433;
+      // 暴走プロトタイプ機体（ダークメタル＋シアン発光ライン＋非対称ウイング）
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.beginPath();
+      ctx.moveTo(124, 90); ctx.lineTo(8, 220); ctx.lineTo(65, 260); ctx.lineTo(124, 180);
+      ctx.lineTo(183, 260); ctx.lineTo(240, 220); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(124, 40); ctx.lineTo(75, 160); ctx.lineTo(95, 360); ctx.lineTo(153, 360); ctx.lineTo(173, 160);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // 暴走コア
+      const core = ctx.createRadialGradient(124, 175, 4, 124, 175, 34);
+      core.addColorStop(0, '#ffffff');
+      core.addColorStop(0.4, '#38bdf8');
+      core.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = core;
+      ctx.beginPath(); ctx.arc(124, 175, 34, 0, Math.PI * 2); ctx.fill();
+      // 警告リング
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(124, 175, 46, 0, Math.PI * 2); ctx.stroke();
+    } else if (name === '試作品MoS-GG!P+ReAT01FMCのスプライト.png') {
+      c.width = 274; c.height = 488;
+      // 完全転生体（白銀＆ミントグリーン神装機体＋6枚光翼）
+      for (let i = -1; i <= 1; i += 2) {
+        for (let w = 0; w < 3; w++) {
+          ctx.fillStyle = w % 2 === 0 ? 'rgba(62, 180, 137, 0.42)' : 'rgba(128, 229, 255, 0.45)';
+          ctx.beginPath();
+          ctx.moveTo(137, 150 + w * 30);
+          ctx.lineTo(137 + i * (130 - w * 15), 90 + w * 65);
+          ctx.lineTo(137 + i * (95 - w * 10), 210 + w * 55);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#3EB489';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(137, 45); ctx.lineTo(85, 190); ctx.lineTo(110, 410); ctx.lineTo(164, 410); ctx.lineTo(189, 190);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // 神装コア
+      const core = ctx.createRadialGradient(137, 190, 5, 137, 190, 42);
+      core.addColorStop(0, '#ffffff');
+      core.addColorStop(0.5, '#66FFCC');
+      core.addColorStop(1, 'rgba(62,180,137,0)');
+      ctx.fillStyle = core;
+      ctx.beginPath(); ctx.arc(137, 190, 42, 0, Math.PI * 2); ctx.fill();
+    } else if (name === 'バレッテルのスプライト.png') {
+      c.width = 367; c.height = 754;
+      // 堕天使バレッテル（漆黒の片翼＆紅蓮の銃弾オーラ）
+      ctx.fillStyle = 'rgba(30, 27, 75, 0.75)';
+      ctx.beginPath();
+      ctx.moveTo(183, 210); ctx.lineTo(15, 110); ctx.lineTo(40, 390); ctx.lineTo(183, 320);
+      ctx.lineTo(326, 390); ctx.lineTo(352, 110); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#312e81';
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(183, 120); ctx.lineTo(120, 320); ctx.lineTo(145, 650); ctx.lineTo(221, 650); ctx.lineTo(246, 320);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // 紅蓮ヘイロー
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.ellipse(183, 85, 60, 18, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (name === '猫耳changのスプライト.png') {
+      c.width = 351; c.height = 625;
+      // 猫耳chang（アイスブルー＆ピンクの猫耳シルエット）
+      ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 6;
+      // 猫耳
+      ctx.beginPath();
+      ctx.moveTo(115, 140); ctx.lineTo(95, 55); ctx.lineTo(160, 115);
+      ctx.moveTo(236, 140); ctx.lineTo(256, 55); ctx.lineTo(191, 115);
+      ctx.fill(); ctx.stroke();
+      // 本体
+      ctx.beginPath();
+      ctx.arc(175, 165, 65, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(175, 225); ctx.lineTo(105, 520); ctx.lineTo(245, 520); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // 氷クリスタル装飾
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath(); ctx.arc(175, 270, 20, 0, Math.PI * 2); ctx.fill();
+    } else if (name === 'マルチオプションジェット.png') {
+      c.width = 120; c.height = 120;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#3EB489';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(60, 10); ctx.lineTo(105, 95); ctx.lineTo(60, 78); ctx.lineTo(15, 95);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(60, 55, 14, 0, Math.PI * 2); ctx.fill();
+    } else if (name === 'サイバービットシュートレーザー.png' || name === 'サイバービットスピンレーザー.png' || name === 'サイバービットローンチミサイル.png') {
+      c.width = 120; c.height = 120;
+      const color = name.includes('シュート') ? '#f43f5e' : name.includes('スピン') ? '#a855f7' : '#f59e0b';
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(60, 8); ctx.lineTo(110, 60); ctx.lineTo(60, 112); ctx.lineTo(10, 60);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(60, 60, 20, 0, Math.PI * 2); ctx.fill();
+    } else if (name === 'メタルバレット.png' || name === 'サイバーバレット.png') {
+      c.width = 50; c.height = 75;
+      const isPlayer = name.startsWith('メタル');
+      const g = ctx.createLinearGradient(0, 0, 0, 75);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.4, isPlayer ? '#3EB489' : '#38bdf8');
+      g.addColorStop(1, isPlayer ? '#0f766e' : '#1d4ed8');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(25, 2); ctx.quadraticCurveTo(46, 25, 42, 70); ctx.lineTo(8, 70); ctx.quadraticCurveTo(4, 25, 25, 2);
+      ctx.fill();
+    } else if (name === 'メタル223弾.png') {
+      c.width = 150; c.height = 150;
+      const g = ctx.createLinearGradient(0, 0, 0, 150);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.3, '#66FFCC');
+      g.addColorStop(1, '#059669');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(75, 4); ctx.lineTo(112, 55); ctx.lineTo(105, 145); ctx.lineTo(45, 145); ctx.lineTo(38, 55);
+      ctx.closePath(); ctx.fill();
+    } else if (name === '223弾.png') {
+      c.width = 50; c.height = 150;
+      const g = ctx.createLinearGradient(0, 0, 0, 150);
+      g.addColorStop(0, '#fef08a');
+      g.addColorStop(0.4, '#f59e0b');
+      g.addColorStop(1, '#b45309');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(25, 4); ctx.lineTo(44, 45); ctx.lineTo(42, 146); ctx.lineTo(8, 146); ctx.lineTo(6, 45);
+      ctx.closePath(); ctx.fill();
+    } else if (name === 'ソウルエネルギー223弾.png') {
+      c.width = 100; c.height = 200;
+      const g = ctx.createLinearGradient(0, 0, 0, 200);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.3, '#f43f5e');
+      g.addColorStop(1, '#4c0519');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(50, 4); ctx.lineTo(92, 65); ctx.lineTo(82, 195); ctx.lineTo(18, 195); ctx.lineTo(8, 65);
+      ctx.closePath(); ctx.fill();
+    } else if (name === 'メタルミサイル.png' || name === 'サイバーミサイル.png') {
+      c.width = 70; c.height = 80;
+      const isPlayer = name.startsWith('メタル');
+      ctx.fillStyle = isPlayer ? '#3EB489' : '#f43f5e';
+      ctx.beginPath();
+      ctx.moveTo(35, 4); ctx.lineTo(56, 35); ctx.lineTo(56, 72); ctx.lineTo(14, 72); ctx.lineTo(14, 35);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(35, 38, 10, 0, Math.PI * 2); ctx.fill();
+    } else if (name === 'フリーズボール.png') {
+      c.width = 45; c.height = 45;
+      const g = ctx.createRadialGradient(22, 22, 2, 22, 22, 21);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.5, '#7dd3fc');
+      g.addColorStop(1, '#0284c7');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(22.5, 22.5, 20, 0, Math.PI * 2); ctx.fill();
+    } else if (name === 'ハイパーレーザー.png' || name === 'サイバーレーザー.png' || name === 'ファントムレーザー.png') {
+      c.width = 100; c.height = 400;
+      const g = ctx.createLinearGradient(0, 0, 100, 0);
+      if (name === 'ハイパーレーザー.png') {
+        g.addColorStop(0, 'rgba(62,180,137,0)');
+        g.addColorStop(0.25, '#3EB489');
+        g.addColorStop(0.5, '#ffffff');
+        g.addColorStop(0.75, '#3EB489');
+        g.addColorStop(1, 'rgba(62,180,137,0)');
+      } else if (name === 'サイバーレーザー.png') {
+        g.addColorStop(0, 'rgba(56,189,248,0)');
+        g.addColorStop(0.25, '#0284c7');
+        g.addColorStop(0.5, '#e0f2fe');
+        g.addColorStop(0.75, '#0284c7');
+        g.addColorStop(1, 'rgba(56,189,248,0)');
+      } else {
+        g.addColorStop(0, 'rgba(232,121,249,0)');
+        g.addColorStop(0.25, '#c026d3');
+        g.addColorStop(0.5, '#fae8ff');
+        g.addColorStop(0.75, '#c026d3');
+        g.addColorStop(1, 'rgba(232,121,249,0)');
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 100, 400);
+    }
+    return c;
+  }
+
+  // タイトルロゴ描画（実画像があれば描画、なければプロシージャルロゴ）
+  function renderTitleLogo() {
+    const canvas = document.getElementById('titleLogoCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const img = assets.images['タイトル.png'];
+    if (img && img.complete && img.naturalWidth > 0) {
+      const ratio = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+      const w = img.naturalWidth * ratio;
+      const h = img.naturalHeight * ratio;
+      ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      return;
+    }
+
+    // 代替タイトルロゴ（白基調＋ミントグリーン＆ミントブルーのサイバーデザイン）
+    const bgGrad = ctx.createLinearGradient(40, 20, 920, 250);
+    bgGrad.addColorStop(0, 'rgba(255,255,255,0.95)');
+    bgGrad.addColorStop(0.5, 'rgba(230,252,245,0.95)');
+    bgGrad.addColorStop(1, 'rgba(224,247,255,0.95)');
+    ctx.fillStyle = bgGrad;
+    ctx.beginPath();
+    ctx.roundRect(24, 16, 912, 238, 28);
+    ctx.fill();
+
+    ctx.lineWidth = 5;
+    const borderGrad = ctx.createLinearGradient(0, 0, 960, 0);
+    borderGrad.addColorStop(0, '#3EB489');
+    borderGrad.addColorStop(0.5, '#80E5FF');
+    borderGrad.addColorStop(1, '#3EB489');
+    ctx.strokeStyle = borderGrad;
+    ctx.stroke();
+
+    // 幾何学ヘキサゴン装飾
+    ctx.strokeStyle = 'rgba(62, 180, 137, 0.25)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(110 + i * 185, 135, 68, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#2d8a68';
+    ctx.font = '800 22px Inter, "Noto Sans JP", sans-serif';
+    ctx.fillText('2D DANMAKU SHOOTING // PROTOTYPE OVERDRIVE', 480, 62);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 44px Inter, "Noto Sans JP", sans-serif';
+    ctx.fillText('試作品MoS-MC!P+AT01の暴走', 480, 132);
+
+    const encGrad = ctx.createLinearGradient(300, 150, 660, 220);
+    encGrad.addColorStop(0, '#3EB489');
+    encGrad.addColorStop(0.5, '#0ea5e9');
+    encGrad.addColorStop(1, '#3EB489');
+    ctx.fillStyle = encGrad;
+    ctx.font = 'italic 900 56px Inter, sans-serif';
+    ctx.fillText('- Encore -', 480, 206);
+  }
+
+  /**
+   * ============================================================================
+   * 3. Web Audio API シンセサイザー＆実音声再生エンジン
+   * ============================================================================
+   */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.activeBgm = null;
+      this.bgmSynthTimer = null;
+      this.currentBgmName = null;
+      this.laserPlayingUntil = 0;
+      this.lastLaserSoundTime = 0;
+      this.lastShotSoundTime = 0;
+    }
+
+    ensureContext() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          this.ctx = new AudioCtx();
+        }
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+
+    playSE(name) {
+      const now = performance.now();
+      // 高頻度射撃音・レーザー音の音割れ防止スロットリング
+      if (name === '刀を鞘にしまう1.mp3' || name === '狙撃銃発射.mp3') {
+        if (now - this.lastShotSoundTime < 55) return;
+        this.lastShotSoundTime = now;
+      }
+      if (name === 'レーザー.mp3') {
+        if (now - this.lastLaserSoundTime < 140) return;
+        this.lastLaserSoundTime = now;
+      }
+
+      // 実音声ファイルがロード済みなら再生
+      const audioEl = assets.audioElements[name];
+      if (audioEl && audioEl.readyState >= 2) {
+        try {
+          const clone = audioEl.cloneNode();
+          clone.volume = name === 'レーザー.mp3' ? 0.35 : 0.55;
+          clone.play().catch(() => {});
+          return;
+        } catch (e) {}
+      }
+
+      // フォールバック：Web Audio API プロシージャル効果音
+      this.ensureContext();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      switch (name) {
+        case 'カーソル移動5.mp3':
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(780, t);
+          osc.frequency.exponentialRampToValueAtTime(1120, t + 0.06);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+          osc.start(t); osc.stop(t + 0.07);
+          break;
+        case '決定ボタンを押す9.mp3':
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(660, t);
+          osc.frequency.setValueAtTime(990, t + 0.07);
+          osc.frequency.setValueAtTime(1320, t + 0.14);
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+          osc.start(t); osc.stop(t + 0.25);
+          break;
+        case 'キャンセル9.mp3':
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(520, t);
+          osc.frequency.exponentialRampToValueAtTime(240, t + 0.14);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+          osc.start(t); osc.stop(t + 0.15);
+          break;
+        case 'データ表示3.mp3':
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, t);
+          osc.frequency.setValueAtTime(1174, t + 0.05);
+          osc.frequency.setValueAtTime(1568, t + 0.10);
+          gain.gain.setValueAtTime(0.15, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.start(t); osc.stop(t + 0.22);
+          break;
+        case 'キックの素振り3.mp3': // グレイズ音
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1400, t);
+          osc.frequency.exponentialRampToValueAtTime(2200, t + 0.05);
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+          osc.start(t); osc.stop(t + 0.06);
+          break;
+        case '刀を鞘にしまう1.mp3':
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(920, t);
+          osc.frequency.exponentialRampToValueAtTime(320, t + 0.05);
+          gain.gain.setValueAtTime(0.06, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+          osc.start(t); osc.stop(t + 0.055);
+          break;
+        case '狙撃銃発射.mp3':
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(420, t);
+          osc.frequency.exponentialRampToValueAtTime(75, t + 0.14);
+          gain.gain.setValueAtTime(0.16, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+          osc.start(t); osc.stop(t + 0.15);
+          break;
+        case 'サブマシンガン発射2.mp3':
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(310, t);
+          osc.frequency.exponentialRampToValueAtTime(90, t + 0.09);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+          osc.start(t); osc.stop(t + 0.1);
+          break;
+        case 'レーザーチャージ.mp3':
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(220, t);
+          osc.frequency.exponentialRampToValueAtTime(1480, t + 1.55);
+          gain.gain.setValueAtTime(0.02, t);
+          gain.gain.linearRampToValueAtTime(0.16, t + 1.4);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
+          osc.start(t); osc.stop(t + 1.6);
+          break;
+        case 'レーザー.mp3':
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(165, t);
+          osc.frequency.linearRampToValueAtTime(195, t + 0.14);
+          gain.gain.setValueAtTime(0.09, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+          osc.start(t); osc.stop(t + 0.15);
+          break;
+        case '氷魔法2.mp3':
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1760, t);
+          osc.frequency.exponentialRampToValueAtTime(880, t + 0.25);
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+          osc.start(t); osc.stop(t + 0.26);
+          break;
+        default:
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(600, t);
+          gain.gain.setValueAtTime(0.08, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+          osc.start(t); osc.stop(t + 0.08);
+      }
+    }
+
+    playBGM(name) {
+      if (this.currentBgmName === name) return;
+      this.stopBGM();
+      this.currentBgmName = name;
+
+      const audioEl = assets.audioElements[name];
+      if (audioEl && audioEl.readyState >= 2) {
+        try {
+          audioEl.loop = true;
+          audioEl.currentTime = 0;
+          audioEl.volume = 0.45;
+          audioEl.play().catch(() => {});
+          this.activeBgm = audioEl;
+          return;
+        } catch (e) {}
+      }
+
+      // フォールバック：サイバー弾幕風シンセアルペジオBGM
+      this.ensureContext();
+      if (!this.ctx) return;
+      const isBoss2 = name === 'maou_24_ikanago_no_uta.mp3';
+      const scale = isBoss2
+        ? [523.25, 659.25, 783.99, 987.77, 1046.50, 987.77, 783.99, 659.25] // 爽快・疾走ミント系
+        : [329.63, 392.00, 493.88, 587.33, 659.25, 493.88, 392.00, 329.63]; // 緊迫サイバー系
+      let step = 0;
+      this.bgmSynthTimer = setInterval(() => {
+        if (!this.ctx || this.currentBgmName !== name) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = isBoss2 ? 'triangle' : 'sawtooth';
+        osc.frequency.setValueAtTime(scale[step % scale.length], t);
+        gain.gain.setValueAtTime(0.032, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.15);
+        step++;
+      }, isBoss2 ? 145 : 165);
+    }
+
+    stopBGM() {
+      this.currentBgmName = null;
+      if (this.activeBgm) {
+        try {
+          this.activeBgm.pause();
+          this.activeBgm.currentTime = 0;
+        } catch (e) {}
+        this.activeBgm = null;
+      }
+      if (this.bgmSynthTimer) {
+        clearInterval(this.bgmSynthTimer);
+        this.bgmSynthTimer = null;
+      }
+    }
+  }
+
+  const sound = new SoundEngine();
+
+  // 起動時に全関連ファイルを自動ロード試行（失敗時はプロシージャル画像・シンセを使用）
+  function autoLoadAssets() {
+    IMAGE_NAMES.forEach(name => {
+      assets.images[name] = createProceduralImage(name);
+      const img = new Image();
+      img.onload = () => {
+        assets.images[name] = img;
+        assets.loadedFilesCount++;
+        updateAssetBadge();
+        if (name === 'タイトル.png') renderTitleLogo();
+      };
+      img.src = `./${name}`;
+    });
+
+    AUDIO_NAMES.forEach(name => {
+      const audio = new Audio();
+      audio.preload = 'auto';
+      audio.oncanplaythrough = () => {
+        if (!assets.audioElements[name]) {
+          assets.audioElements[name] = audio;
+          assets.loadedFilesCount++;
+          updateAssetBadge();
+        }
+      };
+      audio.src = `./${name}`;
+    });
+  }
+
+  function updateAssetBadge() {
+    const el = document.getElementById('loadedAssetCount');
+    if (el) {
+      el.textContent = assets.loadedFilesCount > 0 ? `${assets.loadedFilesCount}個読込済` : '内蔵シンセ/描画';
+    }
+  }
+
+  // ユーザーによるローカルファイル群一括読み込み
+  document.getElementById('assetFolderInput').addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach(file => {
+      const url = URL.createObjectURL(file);
+      if (IMAGE_NAMES.includes(file.name)) {
+        const img = new Image();
+        img.onload = () => {
+          assets.images[file.name] = img;
+          assets.loadedFilesCount++;
+          updateAssetBadge();
+          if (file.name === 'タイトル.png') renderTitleLogo();
+        };
+        img.src = url;
+      } else if (AUDIO_NAMES.includes(file.name)) {
+        const audio = new Audio(url);
+        audio.preload = 'auto';
+        assets.audioElements[file.name] = audio;
+        assets.loadedFilesCount++;
+        updateAssetBadge();
+      }
+    });
+    sound.playSE('データ表示3.mp3');
+  });
+
+  /**
+   * ============================================================================
+   * 4. スコアボード永続化（LocalStorage）
+   * ============================================================================
+   */
+  const SCORE_CATEGORIES = [
+    'Easyスコア', 'Easyタイム',
+    'Normalスコア', 'Normalタイム',
+    'Hardスコア', 'Hardタイム',
+    'Trueスコア', 'Trueタイム'
+  ];
+
+  const STORAGE_KEY = 'mos_mc_encore_scoreboard_v1';
+
+  function loadScoreboardData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return {
+      'Easyスコア': [{ name: '暁月夢生', value: 120000 }],
+      'Easyタイム': [{ name: '暁月夢生', value: 45.20 }],
+      'Normalスコア': [{ name: 'Prototype-01', value: 250000 }],
+      'Normalタイム': [{ name: 'Prototype-01', value: 112.50 }],
+      'Hardスコア': [{ name: 'MoS-Hunter', value: 480000 }],
+      'Hardタイム': [{ name: 'MoS-Hunter', value: 215.80 }],
+      'Trueスコア': [{ name: 'Encore-Master', value: 999999 }],
+      'Trueタイム': [{ name: 'Encore-Master', value: 420.00 }]
+    };
+  }
+
+  function saveScoreboardData(data) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+
+  function registerRecord(category, name, value) {
+    const data = loadScoreboardData();
+    if (!data[category]) data[category] = [];
+    data[category].push({ name: name || '名無しの機体', value: Number(value) });
+    const isScore = category.endsWith('スコア');
+    data[category].sort((a, b) => isScore ? b.value - a.value : a.value - b.value);
+    saveScoreboardData(data);
+  }
+
+  /**
+   * ============================================================================
+   * 5. 画面管理・入力（キーボード / ゲームパッド / タッチ / マウス）
+   * ============================================================================
+   */
+  let currentScreen = 'title'; // 'title' | 'scoreboard' | 'howto' | 'game' | 'end'
+  let titleCursorIndex = 0;
+  let sbCategoryIndex = 2; // 初期はNormalスコア
+  let difficultyClickTimestamps = []; // シンプルモード1秒4回連打判定用
+
+  const keys = {};
+  const justPressed = {};
+  let prevGamepadButtons = {};
+  let isGamepadConnected = false;
+
+  // ゲームパッド対応マッピング（仕様厳守）
+  // 十字ボタン及び左スティック = 十字キー
+  // Rボタン及びZRボタン = Shiftキー
+  // Lボタン及びZLボタンとAボタン = Zキー
+  // Bボタン = Xキー
+  // Xボタン = Tキー
+  function pollGamepad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let activePad = null;
+    for (let i = 0; i < pads.length; i++) {
+      if (pads[i] && pads[i].connected) {
+        activePad = pads[i];
+        break;
+      }
+    }
+
+    const statusText = document.getElementById('gamepadText');
+    const statusDot = document.getElementById('gamepadDot');
+    if (activePad) {
+      if (!isGamepadConnected) {
+        isGamepadConnected = true;
+        statusText.textContent = 'Gamepad: 接続中';
+        statusDot.className = 'w-2 h-2 rounded-full bg-[#3EB489] animate-ping';
+      }
+      const b = activePad.buttons;
+      const ax0 = activePad.axes[0] || 0;
+      const ax1 = activePad.axes[1] || 0;
+
+      const gpState = {
+        ArrowUp: (b[12]?.pressed) || ax1 < -0.45,
+        ArrowDown: (b[13]?.pressed) || ax1 > 0.45,
+        ArrowLeft: (b[14]?.pressed) || ax0 < -0.45,
+        ArrowRight: (b[15]?.pressed) || ax0 > 0.45,
+        Shift: (b[5]?.pressed) || (b[7]?.pressed), // R / ZR
+        KeyZ: (b[4]?.pressed) || (b[6]?.pressed) || (b[0]?.pressed), // L / ZL / A
+        KeyX: (b[1]?.pressed), // B
+        KeyT: (b[2]?.pressed) // X
+      };
+
+      Object.keys(gpState).forEach(code => {
+        if (gpState[code] && !prevGamepadButtons[code]) {
+          handleActionKeyDown(code);
+        }
+        prevGamepadButtons[code] = gpState[code];
+      });
+    } else {
+      if (isGamepadConnected) {
+        isGamepadConnected = false;
+        statusText.textContent = 'Gamepad: 未接続';
+        statusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+      }
+      prevGamepadButtons = {};
+    }
+  }
+
+  function isInputActive(action) {
+    if (action === 'up') return !!(keys['ArrowUp'] || prevGamepadButtons['ArrowUp']);
+    if (action === 'down') return !!(keys['ArrowDown'] || prevGamepadButtons['ArrowDown']);
+    if (action === 'left') return !!(keys['ArrowLeft'] || prevGamepadButtons['ArrowLeft']);
+    if (action === 'right') return !!(keys['ArrowRight'] || prevGamepadButtons['ArrowRight']);
+    if (action === 'shift') return !!(keys['ShiftLeft'] || keys['ShiftRight'] || prevGamepadButtons['Shift']);
+    if (action === 'z') return !!(keys['KeyZ'] || prevGamepadButtons['KeyZ']);
+    if (action === 'x') return !!(keys['KeyX'] || prevGamepadButtons['KeyX']);
+    if (action === 't') return !!(keys['KeyT'] || prevGamepadButtons['KeyT']);
+    return false;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && currentScreen !== 'end') {
+      e.preventDefault();
+    }
+    if (!keys[e.code]) {
+      keys[e.code] = true;
+      handleActionKeyDown(e.code);
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+  });
+
+  function handleActionKeyDown(code) {
+    sound.ensureContext();
+
+    // 遊び方画面：いずれかのキーが押されたときタイトルへ
+    if (currentScreen === 'howto') {
+      sound.playSE('キャンセル9.mp3');
+      switchScreen('title');
+      return;
+    }
+
+    // タイトル画面（スタンダードモード）
+    if (currentScreen === 'title' && state.操作モード === 'スタンダード') {
+      if (code === 'ArrowUp') {
+        sound.playSE('カーソル移動5.mp3');
+        titleCursorIndex = (titleCursorIndex + 4) % 5;
+        updateTitleUI();
+      } else if (code === 'ArrowDown') {
+        sound.playSE('カーソル移動5.mp3');
+        titleCursorIndex = (titleCursorIndex + 1) % 5;
+        updateTitleUI();
+      } else if (code === 'KeyZ') {
+        triggerTitleButton(titleCursorIndex);
+      }
+      return;
+    }
+
+    // スコアボード画面（スタンダードモード）
+    if (currentScreen === 'scoreboard' && state.操作モード === 'スタンダード') {
+      const listEl = document.getElementById('sbListContainer');
+      if (code === 'ArrowUp') {
+        listEl.scrollBy({ top: -48, behavior: 'smooth' });
+      } else if (code === 'ArrowDown') {
+        listEl.scrollBy({ top: 48, behavior: 'smooth' });
+      } else if (code === 'ArrowLeft') {
+        sound.playSE('カーソル移動5.mp3');
+        sbCategoryIndex = (sbCategoryIndex + SCORE_CATEGORIES.length - 1) % SCORE_CATEGORIES.length;
+        renderScoreboard();
+      } else if (code === 'ArrowRight') {
+        sound.playSE('カーソル移動5.mp3');
+        sbCategoryIndex = (sbCategoryIndex + 1) % SCORE_CATEGORIES.length;
+        renderScoreboard();
+      } else if (code === 'KeyX') {
+        sound.playSE('キャンセル9.mp3');
+        switchScreen('title');
+      }
+      return;
+    }
+
+    // ゲーム画面（スタンダードモードのZキー単発アクション）
+    if (currentScreen === 'game' && state.操作モード === 'スタンダード') {
+      if (code === 'KeyZ') {
+        handlePlayerZAction();
+      }
+    }
+  }
+
+  function switchScreen(screenName) {
+    currentScreen = screenName;
+    document.getElementById('titleScreen').classList.toggle('hidden', screenName !== 'title');
+    document.getElementById('scoreboardScreen').classList.toggle('hidden', screenName !== 'scoreboard');
+    document.getElementById('howtoScreen').classList.toggle('hidden', screenName !== 'howto');
+    document.getElementById('gameHud').classList.toggle('hidden', screenName !== 'game');
+    document.getElementById('endScreen').classList.toggle('hidden', screenName !== 'end');
+
+    if (screenName === 'title') {
+      sound.stopBGM();
+      updateTitleUI();
+      renderTitleLogo();
+    } else if (screenName === 'scoreboard') {
+      renderScoreboard();
+    } else if (screenName === 'game') {
+      document.getElementById('simpleActionButtons').classList.toggle('hidden', state.操作モード !== 'シンプル');
+    }
+  }
+
+  /**
+   * ============================================================================
+   * 6. タイトル画面ロジック
+   * ============================================================================
+   */
+  function updateTitleUI() {
+    document.getElementById('titleDifficultyDisplay').textContent = `難易度:${state.難易度}`;
+    document.getElementById('titleModeHint').textContent = `現在の操作モード: ${state.操作モード}`;
+
+    const items = document.querySelectorAll('.menu-item');
+    items.forEach((btn, idx) => {
+      const isSelected = state.操作モード === 'スタンダード' && idx === titleCursorIndex;
+      if (isSelected) {
+        btn.className = 'menu-item mint-btn w-full py-2.5 sm:py-3 px-5 rounded-xl font-black text-base sm:text-lg border-2 text-center shadow-md bg-gradient-to-r from-[#3EB489] to-[#4fd1c5] text-white border-[#1f6f54] scale-[1.02]';
+      } else {
+        btn.className = 'menu-item mint-btn w-full py-2.5 sm:py-3 px-5 rounded-xl font-bold text-base sm:text-lg border-2 text-center shadow-sm bg-white hover:bg-[#f0fdf8] text-[#1f6f54] border-[#A2E4B8]';
+      }
+    });
+  }
+
+  function triggerTitleButton(index) {
+    sound.ensureContext();
+    if (index === 0) {
+      // スタートボタン
+      sound.playSE('決定ボタンを押す9.mp3');
+      startNewGame();
+    } else if (index === 1) {
+      // 難易度変更ボタン
+      sound.playSE('決定ボタンを押す9.mp3');
+      if (state.操作モード === 'スタンダード' && isInputActive('t')) {
+        state.難易度 = 'True';
+      } else if (state.操作モード === 'シンプル') {
+        const now = performance.now();
+        difficultyClickTimestamps.push(now);
+        difficultyClickTimestamps = difficultyClickTimestamps.filter(ts => now - ts <= 1000);
+        if (difficultyClickTimestamps.length >= 4) {
+          state.難易度 = 'True';
+          difficultyClickTimestamps = [];
+        } else {
+          cycleNormalDifficulty();
+        }
+      } else {
+        cycleNormalDifficulty();
+      }
+      updateTitleUI();
+    } else if (index === 2) {
+      // スコアボードボタン
+      sound.playSE('データ表示3.mp3');
+      switchScreen('scoreboard');
+    } else if (index === 3) {
+      // 操作モード変更ボタン
+      sound.playSE('決定ボタンを押す9.mp3');
+      state.操作モード = state.操作モード === 'スタンダード' ? 'シンプル' : 'スタンダード';
+      updateTitleUI();
+    } else if (index === 4) {
+      // 遊び方ボタン
+      sound.playSE('決定ボタンを押す9.mp3');
+      switchScreen('howto');
+    }
+  }
+
+  function cycleNormalDifficulty() {
+    if (state.難易度 === 'Normal') state.難易度 = 'Hard';
+    else if (state.難易度 === 'Hard') state.難易度 = 'Easy';
+    else state.難易度 = 'Normal'; // Easy または True から Normal へ
+  }
+
+  // タイトルボタンのイベント設定
+  // ・操作モード変更ボタンのみスタンダードでもタッチ/クリック可能
+  // ・シンプルモードならタッチまたはマウスの右クリックで押すことができる（左クリックも快適操作のためサポート）
+  document.querySelectorAll('.menu-item').forEach((btn) => {
+    const idx = Number(btn.dataset.index);
+
+    btn.addEventListener('click', (e) => {
+      if (state.操作モード === 'シンプル' || idx === 3) {
+        triggerTitleButton(idx);
+      } else {
+        // スタンダードモード時にマウス左クリックされた場合はカーソルを合わせる
+        titleCursorIndex = idx;
+        sound.playSE('カーソル移動5.mp3');
+        updateTitleUI();
+      }
+    });
+
+    btn.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (state.操作モード === 'シンプル' || idx === 3) {
+        triggerTitleButton(idx);
+      }
+    });
+  });
+
+  // 遊び方画面のタップ・クリックで戻る
+  document.getElementById('howtoScreen').addEventListener('click', () => {
+    if (currentScreen === 'howto') {
+      sound.playSE('キャンセル9.mp3');
+      switchScreen('title');
+    }
+  });
+
+  // スコアボード画面UI描画・操作
+  function renderScoreboard() {
+    const cat = SCORE_CATEGORIES[sbCategoryIndex];
+    document.getElementById('sbCategoryTitle').textContent = cat;
+    const isSimple = state.操作モード === 'シンプル';
+
+    document.getElementById('sbPrevBtn').classList.toggle('hidden', !isSimple);
+    document.getElementById('sbNextBtn').classList.toggle('hidden', !isSimple);
+    document.getElementById('sbStandardHint').classList.toggle('hidden', isSimple);
+    document.getElementById('sbSimpleFooter').classList.toggle('hidden', !isSimple);
+
+    const data = loadScoreboardData()[cat] || [];
+    const unit = cat.endsWith('スコア') ? '点' : '秒';
+    const container = document.getElementById('sbListContainer');
+    container.innerHTML = '';
+
+    if (data.length === 0) {
+      container.innerHTML = `<div class="text-center py-8 text-slate-400 font-bold">記録がまだありません</div>`;
+      return;
+    }
+
+    data.forEach((item, index) => {
+      const valStr = unit === '秒' ? Number(item.value).toFixed(2) : Math.floor(item.value);
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#f4fdf9] border border-[#A2E4B8] text-slate-800 font-bold text-sm sm:text-base';
+      row.innerHTML = `
+        <span class="text-[#3EB489] font-black mr-2">#${index + 1}</span>
+        <span class="flex-1 truncate">${escapeHtml(item.name)}：${valStr} ${unit}</span>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  document.getElementById('sbPrevBtn').addEventListener('click', () => {
+    sound.playSE('カーソル移動5.mp3');
+    sbCategoryIndex = (sbCategoryIndex + SCORE_CATEGORIES.length - 1) % SCORE_CATEGORIES.length;
+    renderScoreboard();
+  });
+  document.getElementById('sbNextBtn').addEventListener('click', () => {
+    sound.playSE('カーソル移動5.mp3');
+    sbCategoryIndex = (sbCategoryIndex + 1) % SCORE_CATEGORIES.length;
+    renderScoreboard();
+  });
+  document.getElementById('sbBackBtn').addEventListener('click', () => {
+    sound.playSE('キャンセル9.mp3');
+    switchScreen('title');
+  });
+
+  /**
+   * ============================================================================
+   * 7. ゲームエンジン・エンティティ・弾幕・Wave制御システム
+   * ============================================================================
+   */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+
+  function resizeCanvas() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W;
+    canvas.height = H;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // ゲーム内オブジェクト群
+  let player = null;
+  let options = []; // マルチオプションジェット
+  let playerBullets = [];
+  let playerLasers = [];
+  let enemyBullets = [];
+  let enemyLasers = [];
+  let laserWarnings = []; // 軌道線
+  let bits = []; // サイバービット3種
+  let boss1 = null;
+  let boss2 = null;
+  let fallenAngel = null; // バレッテル
+  let nekomimi = null; // 猫耳chang
+  let particles = [];
+  let timeAccumulator = 0;
+  let isGamePaused = false;
+  let bgTheme = 'boss1'; // 'boss1' | 'boss2'
+
+  // シンプルモードタッチ操作状態
+  let isPointerDragging = false;
+  let pointerLastX = 0;
+  let pointerLastY = 0;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (currentScreen !== 'game' || state.操作モード !== 'シンプル') return;
+    sound.ensureContext();
+    isPointerDragging = true;
+    pointerLastX = e.clientX;
+    pointerLastY = e.clientY;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!isPointerDragging || currentScreen !== 'game' || state.操作モード !== 'シンプル' || !player) return;
+    const dx = e.clientX - pointerLastX;
+    const dy = e.clientY - pointerLastY;
+    pointerLastX = e.clientX;
+    pointerLastY = e.clientY;
+    if (player.frozenTimer <= 0) {
+      player.x = Math.max(20, Math.min(W - 20, player.x + dx));
+      player.y = Math.max(40, Math.min(H - 20, player.y + dy));
+      player.isMovingSimple = Math.hypot(dx, dy) > 0.5;
+    }
+  });
+  window.addEventListener('pointerup', () => {
+    isPointerDragging = false;
+    if (player) player.isMovingSimple = false;
+  });
+
+  document.getElementById('btnSimpleLaser').addEventListener('click', () => {
+    if (currentScreen === 'game' && state.操作モード === 'シンプル') {
+      firePlayerHyperLaser();
+    }
+  });
+  document.getElementById('btnSimpleOption').addEventListener('click', () => {
+    if (currentScreen === 'game' && state.操作モード === 'シンプル') {
+      summonMultiOptionJet();
+    }
+  });
+
+  // ゲーム初期化（仕様書の難易度別変数設定を厳密に実行）
+  function startNewGame() {
+    state.スコア = 0;
+    state.グレイズ = 0;
+    state.グレイズスコア = 0;
+    state.エネルギー = 0;
+    state.タイム = 0;
+    state.通常強化 = 0;
+    state.特殊強化 = 0;
+
+    if (state.難易度 === 'Normal') {
+      state.自機HP = 8; state.自機残りHP = 8; state.自機残機 = 3;
+      state.ボス1WaveHP = 0; state.ボス1残りWaveHP = 0;
+      state.ボス2WaveHP = 'なし'; state.ボス2残りWaveHP = 'なし';
+      state.堕天使HP = 'なし'; state.堕天使残りHP = 'なし';
+      state.猫耳HP = 'なし'; state.猫耳残りHP = 'なし';
+    } else if (state.難易度 === 'Hard') {
+      state.自機HP = 1; state.自機残りHP = 1; state.自機残機 = 3;
+      state.ボス1WaveHP = 0; state.ボス1残りWaveHP = 0;
+      state.ボス2WaveHP = 'なし'; state.ボス2残りWaveHP = 'なし';
+      state.堕天使HP = 'なし'; state.堕天使残りHP = 'なし';
+      state.猫耳HP = 'なし'; state.猫耳残りHP = 'なし';
+    } else if (state.難易度 === 'Easy') {
+      state.自機HP = 16; state.自機残りHP = 16; state.自機残機 = 3;
+      state.ボス1WaveHP = 0; state.ボス1残りWaveHP = 0;
+      state.ボス2WaveHP = 'なし'; state.ボス2残りWaveHP = 'なし';
+      state.堕天使HP = 'なし'; state.堕天使残りHP = 'なし';
+      state.猫耳HP = 'なし'; state.猫耳残りHP = 'なし';
+    } else if (state.難易度 === 'True') {
+      state.自機HP = 1; state.自機残りHP = 1; state.自機残機 = 3;
+      state.ボス1WaveHP = 0; state.ボス1残りWaveHP = 0;
+      state.ボス2WaveHP = 0; state.ボス2残りWaveHP = 0;
+      state.堕天使HP = 0; state.堕天使残りHP = 0;
+      state.猫耳HP = 0; state.猫耳残りHP = 0;
+    }
+
+    // エンティティ初期化
+    player = {
+      x: W * 0.5,
+      y: H * 0.82,
+      radius: 4.5, // 当たり判定コア半径
+      grazeRadius: 28, // かすり判定半径
+      speed: 360,
+      slowSpeed: 165,
+      isSlow: false,
+      isMovingSimple: false,
+      invulnTimer: 0,
+      frozenTimer: 0,
+      normalCooldown: 0,
+      missileCooldown: 0,
+      hyperLaserTimer: 0
+    };
+
+    options = [];
+    playerBullets = [];
+    playerLasers = [];
+    enemyBullets = [];
+    enemyLasers = [];
+    laserWarnings = [];
+    bits = [];
+    particles = [];
+    boss2 = null;
+    fallenAngel = null;
+    nekomimi = null;
+    timeAccumulator = 0;
+    isGamePaused = false;
+    bgTheme = 'boss1';
+
+    document.getElementById('centerDialogueBox').classList.add('hidden');
+    switchScreen('game');
+    spawnBoss1();
+    updateHud();
+  }
+
+  /**
+   * ============================================================================
+   * 8. 自機（暁月夢生）＆マルチオプションジェットアクション
+   * ============================================================================
+   */
+  function handlePlayerZAction() {
+    if (!player || player.frozenTimer > 0) return;
+    if (player.isSlow) {
+      summonMultiOptionJet();
+    } else {
+      firePlayerHyperLaser();
+    }
+  }
+
+  function firePlayerHyperLaser() {
+    if (!player || player.frozenTimer > 0) return;
+    if (state.エネルギー >= 60) {
+      state.エネルギー -= 60;
+      player.hyperLaserTimer = 5.0;
+      // 特殊強化=1ならマルチオプションジェットも5秒間ハイパーレーザー発射
+      if (state.特殊強化 === 1) {
+        options.forEach(opt => {
+          opt.hyperLaserTimer = 5.0;
+        });
+      }
+      sound.playSE('レーザー.mp3');
+    }
+  }
+
+  function summonMultiOptionJet() {
+    if (!player || player.frozenTimer > 0) return;
+    if (options.length < 3 && state.エネルギー >= 70) {
+      state.エネルギー -= 70;
+      sound.playSE('データ表示3.mp3');
+      options.push({
+        angle: (options.length * (Math.PI * 2)) / 3,
+        x: player.x,
+        y: player.y - 45,
+        hp: 32,
+        radius: 14,
+        normalCooldown: 0,
+        missileCooldown: 0,
+        hyperLaserTimer: 0
+      });
+    }
+  }
+
+  function firePlayerBulletFrom(x, y, isSlow) {
+    if (isSlow) {
+      sound.playSE('刀を鞘にしまう1.mp3');
+      playerBullets.push({
+        type: 'metal_missile',
+        x, y: y - 16,
+        vx: 0, vy: -460,
+        speed: 480,
+        damage: 8,
+        radius: 10
+      });
+    } else if (state.通常強化 === 0) {
+      sound.playSE('刀を鞘にしまう1.mp3');
+      playerBullets.push({
+        type: 'metal_bullet',
+        x, y: y - 18,
+        vx: 0, vy: -760,
+        damage: 4,
+        radius: 8
+      });
+    } else {
+      sound.playSE('狙撃銃発射.mp3');
+      playerBullets.push({
+        type: 'metal_223',
+        x, y: y - 22,
+        vx: 0, vy: -1020,
+        damage: 16,
+        radius: 14
+      });
+    }
+  }
+
+  function damagePlayer(dmg) {
+    if (!player || player.invulnTimer > 0 || isGamePaused) return;
+    state.自機残りHP -= dmg;
+    state.グレイズ = 0; // 被弾時グレイズ=0
+    player.invulnTimer = 1.2;
+    spawnExplosion(player.x, player.y, '#f43f5e', 18);
+    sound.playSE('キャンセル9.mp3');
+
+    if (state.自機残りHP <= 0) {
+      if (state.自機残機 > 0) {
+        state.自機残機 -= 1;
+        state.自機残りHP = state.自機HP;
+      } else {
+        state.自機残りHP = 0;
+        triggerGameOver();
+      }
+    }
+  }
+
+  function damageOption(opt, dmg) {
+    opt.hp -= dmg;
+    spawnExplosion(opt.x, opt.y, '#3EB489', 8);
+  }
+
+  /**
+   * ============================================================================
+   * 9. ボスキャラクター1・2・ビット・堕天使・猫耳の全Wave定義
+   * ============================================================================
+   */
+  function getBoss1WaveList(diff) {
+    if (diff === 'Easy') {
+      return [
+        { name: 'First Wave', pattern: '警告信号' },
+        { name: 'Second Wave', pattern: 'LSスピニングレーザーh' },
+        { name: 'Third Wave', pattern: 'LSスピニングレーザーCh' },
+        { name: 'Last Wave', pattern: 'ランダマイズスラッシュレーザー', isLast: true }
+      ];
+    } else if (diff === 'Normal') {
+      return [
+        { name: 'First Wave', pattern: '警告信号' },
+        { name: 'Second Wave', pattern: 'LSスピニングレーザーh' },
+        { name: 'Third Wave', pattern: 'LSスピニングレーザーCh' },
+        { name: '4th Wave', pattern: 'ランダマイズスラッシュレーザー' },
+        { name: '5th Wave', pattern: 'スピニングレーザー' },
+        { name: '6th Wave', pattern: 'バレットミスト' },
+        { name: '7th Wave', pattern: 'スピニングレーザーC' },
+        { name: '8th Wave', pattern: 'LRシューター' },
+        { name: '9th Wave', pattern: 'ランダマイズスラッシュレーザー' },
+        { name: 'Last Wave', pattern: 'マッドストーカー', isLast: true }
+      ];
+    } else if (diff === 'Hard') {
+      return [
+        { name: 'First Wave', pattern: '警告信号' },
+        { name: 'Second Wave', pattern: 'LSスピニングレーザーh' },
+        { name: 'Third Wave', pattern: 'LSスピニングレーザーCh' },
+        { name: '4th Wave', pattern: 'ランダマイズスラッシュレーザー' },
+        { name: '5th Wave', pattern: 'スピニングレーザー' },
+        { name: '6th Wave', pattern: 'バレットミスト' },
+        { name: '7th Wave', pattern: 'スピニングレーザーC' },
+        { name: '8th Wave', pattern: 'LRシューター' },
+        { name: '9th Wave', pattern: 'ランダマイズスラッシュレーザー' },
+        { name: '11th Wave', pattern: 'マッドストーカー' },
+        { name: '12th Wave', pattern: 'LRシューターNEO' },
+        { name: '13th Wave', pattern: 'HSスピニングレーザーCII' },
+        { name: '14th Wave', pattern: 'デスストーカー' },
+        { name: '15th Wave', pattern: 'バレットスモッグ' },
+        { name: '16th Wave', pattern: 'HSスピニングレーザーII' },
+        { name: '17th Wave', pattern: 'デュアルビットアタック' },
+        { name: '18th Wave', pattern: 'サイバーバスター' },
+        { name: 'Last Wave', pattern: 'デスストーカー', isLast: true }
+      ];
+    } else {
+      // True
+      return [
+        { name: 'First Wave', pattern: '警告信号' },
+        { name: 'Second Wave', pattern: 'LSスピニングレーザーh' },
+        { name: 'Third Wave', pattern: 'LSスピニングレーザーCh' },
+        { name: '4th Wave', pattern: 'ランダマイズスラッシュレーザー' },
+        { name: '5th Wave', pattern: 'スピニングレーザー' },
+        { name: '6th Wave', pattern: 'バレットミスト' },
+        { name: '7th Wave', pattern: 'スピニングレーザーC' },
+        { name: '8th Wave', pattern: 'LRシューター' },
+        { name: '9th Wave', pattern: 'ランダマイズスラッシュレーザー' },
+        { name: '11th Wave', pattern: 'マッドストーカー' },
+        { name: '12th Wave', pattern: 'LRシューターNEO' },
+        { name: '13th Wave', pattern: 'HSスピニングレーザーCII' },
+        { name: '14th Wave', pattern: 'デスストーカー' },
+        { name: '15th Wave', pattern: 'バレットスモッグ' },
+        { name: '16th Wave', pattern: 'HSスピニングレーザーII' },
+        { name: '17th Wave', pattern: 'デュアルビットアタック' },
+        { name: '18th Wave', pattern: 'サイバーバスター' },
+        { name: '19th Wave', pattern: 'デスストーカー' },
+        { name: 'The END………?', pattern: '自己構成要素の別人工知能への入力による改良型疑似転生体の生成', isTransform: true }
+      ];
+    }
+  }
+
+  const BOSS2_WAVE_LIST = [
+    { name: 'Extra First Wave', pattern: '薙ぎ払いレーザーL' },
+    { name: 'Extra Second Wave', pattern: '薙ぎ払いレーザーR' },
+    { name: 'Extra Third Wave', pattern: 'Plug and Pray' },
+    { name: 'Extra 4th Wave', pattern: 'LRシューターEX' },
+    { name: 'Extra 5th Wave', pattern: 'Plug and Play' },
+    { name: 'Extra 6th Wave', pattern: '斬ブ・ラスター斬' },
+    { name: 'Extra 7th Wave', pattern: 'バレットスワンプ' },
+    { name: 'Extra 8th Wave', pattern: 'SSスピニングレーザーCIII' },
+    { name: 'Extra 9th Wave', pattern: 'ヘルストーカー' },
+    { name: 'Extra 10th Wave', pattern: 'SSスピニングレーザーIII' },
+    { name: 'Extra 11th Wave', pattern: 'サイバーEバスター' },
+    { name: 'Extra 12th Wave', pattern: 'バレットスプリング' },
+    { name: 'Extra 13th Wave', pattern: 'グレートバスター' },
+    { name: 'Extra 14th Wave', pattern: 'バレットレイン' },
+    { name: 'Extra 15th Wave', pattern: 'クアトロビットアタック' },
+    { name: 'Last Wave', pattern: 'D-E-M ～Deus ex Machina～', isLast: true }
+  ];
+
+  function spawnBoss1() {
+    bgTheme = 'boss1';
+    sound.playBGM('情動カタルシス.mp3');
+    boss1 = {
+      name: '試作品MoS-MC!P+AT01',
+      x: W * 0.5,
+      y: H * 0.22,
+      targetX: W * 0.5,
+      targetY: H * 0.22,
+      radius: 34,
+      waves: getBoss1WaveList(state.難易度),
+      waveIndex: 0,
+      waveState: {}
+    };
+    initBossWave(boss1, 1);
+  }
+
+  function spawnBoss2() {
+    bgTheme = 'boss2';
+    sound.playBGM('maou_24_ikanago_no_uta.mp3');
+    boss2 = {
+      name: '試作品MoS-GG!P+ReAT01FMC',
+      x: W * 0.5,
+      y: H * 0.22,
+      targetX: W * 0.5,
+      targetY: H * 0.22,
+      radius: 36,
+      waves: BOSS2_WAVE_LIST,
+      waveIndex: 0,
+      waveState: {}
+    };
+    initBossWave(boss2, 2);
+  }
+
+  function cleanupOnWaveEnd(bossNum) {
+    // 弾幕精算処理（仕様通り）
+    const bulletEnergy = bossNum === 1 ? 1 : 2;
+    const bulletScore = bossNum === 1 ? 100 : 200;
+    const missileEnergy = bossNum === 1 ? 2 : 4;
+    const missileScore = bossNum === 1 ? 200 : 400;
+
+    enemyBullets.forEach(b => {
+      if (b.type === 'cyber_bullet') {
+        state.エネルギー += bulletEnergy;
+        state.スコア += bulletScore;
+      } else if (b.type === 'cyber_missile') {
+        state.エネルギー += missileEnergy;
+        state.スコア += missileScore;
+      }
+    });
+    enemyBullets = [];
+    enemyLasers = [];
+    laserWarnings = [];
+    // ビット消去（HP0のビットも残存ビットもWave終了時に消去）
+    bits = [];
+  }
+
+  function initBossWave(boss, bossNum) {
+    if (boss.waveIndex >= boss.waves.length) return;
+    const wave = boss.waves[boss.waveIndex];
+    const p = wave.pattern;
+    const ws = {
+      pattern: p,
+      timer: 0,
+      subTimer: 0,
+      shootTimer: 0,
+      missileTimer: 0,
+      bitTimer: 0,
+      step: 0,
+      count: 0,
+      dir: 1,
+      angle: 0,
+      gapY: H * 0.5,
+      gapDir: 1,
+      hasHP: false,
+      hideGauge: false
+    };
+
+    const setHP = (hp) => {
+      if (bossNum === 1) {
+        state.ボス1WaveHP = hp;
+        state.ボス1残りWaveHP = hp;
+      } else {
+        state.ボス2WaveHP = hp;
+        state.ボス2残りWaveHP = hp;
+      }
+      ws.hasHP = hp > 0;
+    };
+
+    // Wave開始時の初期HPと初期移動設定
+    switch (p) {
+      case '警告信号': setHP(512); pickRandomBossPos(boss); break;
+      case 'LRシューター': setHP(1024); pickRandomBossPos(boss); break;
+      case 'LRシューターNEO': setHP(1024); pickRandomBossPos(boss); break;
+      case 'LSスピニングレーザーh': setHP(0); moveBossCenter(boss); ws.angle = 0; break;
+      case 'LSスピニングレーザーCh': setHP(0); moveBossCenter(boss); ws.angle = Math.PI; break;
+      case 'スピニングレーザー': setHP(0); moveBossCenter(boss); ws.angle = 0; break;
+      case 'スピニングレーザーC': setHP(0); moveBossCenter(boss); ws.angle = Math.PI; break;
+      case 'HSスピニングレーザーII': setHP(0); moveBossCenter(boss); ws.angle = 0; break;
+      case 'HSスピニングレーザーCII': setHP(0); moveBossCenter(boss); ws.angle = Math.PI; break;
+      case 'マッドストーカー': setHP(512); pickRandomBossPos(boss); break;
+      case 'デスストーカー': setHP(1024); pickRandomBossPos(boss); break;
+      case 'バレットミスト': setHP(1024); moveBossCenter(boss); break;
+      case 'バレットスモッグ': setHP(2048); moveBossCenter(boss); break;
+      case 'ランダマイズスラッシュレーザー': setHP(512); break;
+      case 'デュアルビットアタック':
+        setHP(65536);
+        spawnCyberBit('spin', W * 0.5, H * 0.42);
+        spawnCyberBit('missile', randomRange(80, W - 80), randomRange(80, H * 0.45));
+        pickRandomBossPos(boss);
+        break;
+      case 'サイバーバスター':
+        setHP(0);
+        boss.targetX = W * 0.5; boss.targetY = 75;
+        break;
+      case '自己構成要素の別人工知能への入力による改良型疑似転生体の生成':
+        setHP(0);
+        ws.hideGauge = true;
+        moveBossCenter(boss);
+        break;
+      // ボス2専用パターン
+      case 'LRシューターEX': setHP(2048); break;
+      case '薙ぎ払いレーザーR': setHP(0); moveBossCenter(boss); ws.angle = -Math.PI / 2; break;
+      case '薙ぎ払いレーザーL': setHP(0); moveBossCenter(boss); ws.angle = -Math.PI / 2; break;
+      case 'SSスピニングレーザーIII': setHP(0); moveBossCenter(boss); ws.angle = 0; break;
+      case 'SSスピニングレーザーCIII': setHP(0); moveBossCenter(boss); ws.angle = Math.PI; break;
+      case 'ヘルストーカー': setHP(1024); pickRandomBossPos(boss); break;
+      case 'バレットスワンプ': setHP(2048); moveBossCenter(boss); break;
+      case 'バレットスプリング': setHP(2048); moveBossCenter(boss); break;
+      case 'バレットレイン': setHP(1024); break;
+      case '斬ブ・ラスター斬':
+        setHP(4096);
+        spawnCyberBit('missile', randomRange(80, W - 80), randomRange(80, H * 0.45));
+        spawnCyberBit('missile', randomRange(80, W - 80), randomRange(80, H * 0.45));
+        break;
+      case 'クアトロビットアタック':
+        setHP(131072);
+        spawnCyberBit('spin', W * 0.5, H * 0.42);
+        for (let i = 0; i < 3; i++) {
+          spawnCyberBit('missile', randomRange(80, W - 80), randomRange(80, H * 0.45));
+        }
+        pickRandomBossPos(boss);
+        break;
+      case 'グレートバスター':
+        setHP(1024);
+        boss.targetX = W * 0.5; boss.targetY = 75;
+        break;
+      case 'サイバーEバスター':
+        setHP(0);
+        boss.x = W - 70; boss.y = H - 80;
+        boss.targetX = W - 70; boss.targetY = 70;
+        break;
+      case 'Plug and Pray':
+        setHP(0);
+        spawnFallenAngel();
+        break;
+      case 'Plug and Play':
+        setHP(0);
+        spawnNekomimi();
+        break;
+      case 'D-E-M ～Deus ex Machina～':
+        setHP(4096);
+        moveBossCenter(boss);
+        ws.demPhase = 0;
+        break;
+    }
+
+    boss.waveState = ws;
+  }
+
+  function advanceBossWave(boss, bossNum) {
+    const currentWave = boss.waves[boss.waveIndex];
+    cleanupOnWaveEnd(bossNum);
+
+    if (currentWave && currentWave.isLast) {
+      // Last Wave 終了時 -> Game Clear処理
+      triggerGameClear();
+      return;
+    }
+
+    boss.waveIndex++;
+    if (boss.waveIndex < boss.waves.length) {
+      initBossWave(boss, bossNum);
+    }
+  }
+
+  function randomRange(min, max) {
+    return min + Math.random() * (max - min);
+  }
+
+  function pickRandomBossPos(boss) {
+    boss.targetX = randomRange(90, Math.max(120, W - 90));
+    boss.targetY = randomRange(80, Math.max(130, H * 0.36));
+  }
+
+  function moveBossCenter(boss) {
+    boss.targetX = W * 0.5;
+    boss.targetY = H * 0.38;
+  }
+
+  /**
+   * ============================================================================
+   * 10. 敵弾・レーザー・ビット・堕天使・猫耳生成ヘルパー
+   * ============================================================================
+   */
+  function fireRadialBullets(x, y, count, speed, dmg, baseAngle = 0) {
+    sound.playSE('刀を鞘にしまう1.mp3');
+    for (let i = 0; i < count; i++) {
+      const ang = baseAngle + (Math.PI * 2 * i) / count;
+      enemyBullets.push({
+        type: 'cyber_bullet',
+        x, y,
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed,
+        damage: dmg,
+        radius: 8,
+        angle: ang + Math.PI / 2
+      });
+    }
+  }
+
+  function fireRandomBullets(x, y, count, speed, dmg) {
+    sound.playSE('刀を鞘にしまう1.mp3');
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      enemyBullets.push({
+        type: 'cyber_bullet',
+        x, y,
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed,
+        damage: dmg,
+        radius: 8,
+        angle: ang + Math.PI / 2
+      });
+    }
+  }
+
+  function fireCyberMissile(x, y, speed, dmg) {
+    sound.playSE('刀を鞘にしまう1.mp3');
+    const ang = player ? Math.atan2(player.y - y, player.x - x) : Math.PI / 2;
+    enemyBullets.push({
+      type: 'cyber_missile',
+      x, y,
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed,
+      speed,
+      damage: dmg,
+      radius: 12,
+      life: 7.0,
+      angle: ang + Math.PI / 2
+    });
+  }
+
+  // 軌道線（1.6秒チャージ）後に発射するレーザー／バスター
+  function queueChargedLaser(sourceFn, angleFn, width, length, duration, damage, spriteName) {
+    sound.playSE('レーザーチャージ.mp3');
+    laserWarnings.push({
+      sourceFn,
+      angleFn,
+      chargeTime: 1.6,
+      width,
+      length,
+      duration,
+      damage,
+      spriteName
+    });
+  }
+
+  function spawnCyberBit(kind, x, y) {
+    if (kind === 'shoot') {
+      const ang = player ? Math.atan2(player.y - y, player.x - x) : Math.PI / 2;
+      const bit = {
+        kind: 'shoot',
+        x, y,
+        angle: ang,
+        timer: 0,
+        fired: false,
+        hp: 99999,
+        maxHp: 99999,
+        radius: 20
+      };
+      bits.push(bit);
+      // 軌道線＋1.6秒チャージ（仕様通り）
+      queueChargedLaser(
+        () => ({ x: bit.x, y: bit.y }),
+        () => bit.angle,
+        24, Math.max(W, H) * 1.4, 1.0, 4, 'サイバーレーザー.png'
+      );
+    } else if (kind === 'spin') {
+      bits.push({
+        kind: 'spin',
+        name: 'サイバービットスピンレーザー',
+        x, y,
+        angle: 0,
+        hp: 2048,
+        maxHp: 2048,
+        radius: 24
+      });
+    } else if (kind === 'missile') {
+      bits.push({
+        kind: 'missile',
+        name: 'サイバービットローンチミサイル',
+        x, y,
+        targetX: x,
+        targetY: y,
+        angle: Math.PI / 2,
+        timer: 0,
+        shootCount: 0,
+        hp: 2048,
+        maxHp: 2048,
+        radius: 24
+      });
+    }
+  }
+
+  function spawnFallenAngel() {
+    state.堕天使HP = 512;
+    state.堕天使残りHP = 512;
+    fallenAngel = {
+      name: 'バレッテル',
+      x: W * 0.5,
+      y: H * 0.25,
+      targetX: W * 0.5,
+      targetY: H * 0.25,
+      angle: Math.PI / 2,
+      radius: 28,
+      timer: 0,
+      step: 0,
+      shotsFired: 0
+    };
+  }
+
+  function spawnNekomimi() {
+    state.猫耳HP = 512;
+    state.猫耳残りHP = 512;
+    nekomimi = {
+      name: '猫耳chang',
+      x: W - 70,
+      y: H * 0.35,
+      targetX: W - 70,
+      targetY: H * 0.35,
+      radius: 28,
+      timer: 0,
+      step: 0,
+      shootTimer: 0
+    };
+  }
+
+  /**
+   * ============================================================================
+   * 11. 各ボスWaveのフレーム更新処理
+   * ============================================================================
+   */
+  function updateBossBehavior(boss, bossNum, dt) {
+    const ws = boss.waveState;
+    const p = ws.pattern;
+    const bulletDmg = bossNum === 1 ? 1 : 2;
+    const missileDmg = 2;
+    const laserDmg = bossNum === 1 ? 4 : 8;
+
+    // ボス座標の滑らかな移動
+    boss.x += (boss.targetX - boss.x) * Math.min(1, dt * 5.5);
+    boss.y += (boss.targetY - boss.y) * Math.min(1, dt * 5.5);
+
+    ws.timer += dt;
+    ws.subTimer += dt;
+    ws.shootTimer += dt;
+    ws.missileTimer += dt;
+    ws.bitTimer += dt;
+
+    const currentHP = bossNum === 1 ? state.ボス1残りWaveHP : state.ボス2残りWaveHP;
+
+    // HP制Waveの撃破判定
+    if (ws.hasHP && currentHP <= 0) {
+      advanceBossWave(boss, bossNum);
+      return;
+    }
+
+    switch (p) {
+      case '警告信号': {
+        if (ws.subTimer >= 10) { ws.subTimer = 0; pickRandomBossPos(boss); }
+        if (ws.shootTimer >= 0.45) {
+          ws.shootTimer = 0;
+          ws.angle += 0.22;
+          fireRadialBullets(boss.x, boss.y, 12, 165, bulletDmg, ws.angle);
+        }
+        break;
+      }
+      case 'LRシューター': {
+        if (ws.subTimer >= 10) { ws.subTimer = 0; pickRandomBossPos(boss); }
+        boss.targetX += ws.dir * 130 * dt;
+        if (boss.targetX < 80) { boss.targetX = 80; ws.dir = 1; }
+        if (boss.targetX > W - 80) { boss.targetX = W - 80; ws.dir = -1; }
+        if (ws.shootTimer >= 0.35) {
+          ws.shootTimer = 0;
+          ws.angle += 0.18;
+          fireRadialBullets(boss.x, boss.y, 14, 240, bulletDmg, ws.angle);
+        }
+        break;
+      }
+      case 'LRシューターNEO': {
+        if (ws.subTimer >= 10) { ws.subTimer = 0; pickRandomBossPos(boss); }
+        boss.targetX += ws.dir * 230 * dt;
+        if (boss.targetX < 80) { boss.targetX = 80; ws.dir = 1; }
+        if (boss.targetX > W - 80) { boss.targetX = W - 80; ws.dir = -1; }
+        if (ws.shootTimer >= 0.28) {
+          ws.shootTimer = 0;
+          ws.angle += 0.24;
+          fireRadialBullets(boss.x, boss.y, 16, 330, bulletDmg, ws.angle);
+        }
+        break;
+      }
+      case 'LSスピニングレーザーh': {
+        const dur = 9.0;
+        const ang = (ws.timer / dur) * Math.PI;
+        emitInstantLaser(boss.x, boss.y, ang, 22, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+        if (ws.timer >= dur) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case 'LSスピニングレーザーCh': {
+        const dur = 9.0;
+        const ang = Math.PI - (ws.timer / dur) * Math.PI;
+        emitInstantLaser(boss.x, boss.y, ang, 22, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+        if (ws.timer >= dur) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case 'スピニングレーザー': {
+        const dur = 12.0;
+        const ang = (ws.timer / dur) * Math.PI * 2;
+        emitInstantLaser(boss.x, boss.y, ang, 22, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+        if (ws.shootTimer >= 0.35) {
+          ws.shootTimer = 0;
+          fireRandomBullets(boss.x, boss.y, 4, 160, bulletDmg);
+        }
+        if (ws.timer >= dur) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case 'スピニングレーザーC': {
+        const dur = 12.0;
+        const ang = Math.PI - (ws.timer / dur) * Math.PI * 2;
+        emitInstantLaser(boss.x, boss.y, ang, 22, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+        if (ws.shootTimer >= 0.35) {
+          ws.shootTimer = 0;
+          fireRandomBullets(boss.x, boss.y, 4, 160, bulletDmg);
+        }
+        if (ws.timer >= dur) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case 'HSスピニングレーザーII': {
+        const dur = 20.0;
+        const ang = (ws.timer / dur) * Math.PI * 4;
+        emitInstantLaser(boss.x, boss.y, ang, 24, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+        if (ws.shootTimer >= 0.28) {
+          ws.shootTimer = 0;
+          fireRandomBullets(boss.x, boss.y, 5, 240, bulletDmg);
+        }
+        if (ws.timer >= dur) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case 'HSスピニングレーザーCII': {
+        const dur = 20.0;
+        const ang = Math.PI - (ws.timer / dur) * Math.PI * 4;
+        emitInstantLaser(boss.x, boss.y, ang, 24, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+        if (ws.shootTimer >= 0.28) {
+          ws.shootTimer = 0;
+          fireRandomBullets(boss.x, boss.y, 5, 240, bulletDmg);
+        }
+        if (ws.timer >= dur) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case 'マッドストーカー': {
+        if (ws.subTimer >= 10) { ws.subTimer = 0; pickRandomBossPos(boss); }
+        if (ws.shootTimer >= 0.42) {
+          ws.shootTimer = 0;
+          ws.angle += 0.2;
+          fireRadialBullets(boss.x, boss.y, 12, 230, bulletDmg, ws.angle);
+        }
+        if (ws.missileTimer >= 2.0) {
+          ws.missileTimer = 0;
+          fireCyberMissile(boss.x, boss.y, 160, missileDmg);
+        }
+        break;
+      }
+      case 'デスストーカー': {
+        if (ws.subTimer >= 10) { ws.subTimer = 0; pickRandomBossPos(boss); }
+        if (ws.shootTimer >= 0.35) {
+          ws.shootTimer = 0;
+          ws.angle += 0.25;
+          fireRadialBullets(boss.x, boss.y, 14, 250, bulletDmg, ws.angle);
+        }
+        if (ws.missileTimer >= 1.5) {
+          ws.missileTimer = 0;
+          fireCyberMissile(boss.x, boss.y, 235, missileDmg);
+        }
+        break;
+      }
+      case 'バレットミスト': {
+        if (ws.shootTimer >= 0.28) {
+          ws.shootTimer = 0;
+          ws.angle += 0.13;
+          fireRadialBullets(boss.x, boss.y, 20, 155, bulletDmg, ws.angle);
+        }
+        break;
+      }
+      case 'バレットスモッグ': {
+        boss.targetX += ws.dir * 110 * dt;
+        if (boss.targetX < 90) { boss.targetX = 90; ws.dir = 1; }
+        if (boss.targetX > W - 90) { boss.targetX = W - 90; ws.dir = -1; }
+        if (ws.shootTimer >= 0.24) {
+          ws.shootTimer = 0;
+          ws.angle += 0.15;
+          fireRadialBullets(boss.x, boss.y, 22, 160, bulletDmg, ws.angle);
+        }
+        break;
+      }
+      case 'ランダマイズスラッシュレーザー': {
+        // ビット召喚 -> 2秒待つ -> 1秒放射発射 -> 1秒待つ -> ランダム移動
+        if (ws.step === 0) {
+          spawnCyberBit('shoot', randomRange(70, W - 70), randomRange(70, H * 0.55));
+          ws.step = 1; ws.subTimer = 0;
+        } else if (ws.step === 1 && ws.subTimer >= 2.0) {
+          ws.step = 2; ws.subTimer = 0;
+        } else if (ws.step === 2) {
+          if (ws.shootTimer >= 0.25) {
+            ws.shootTimer = 0;
+            ws.angle += 0.25;
+            fireRadialBullets(boss.x, boss.y, 12, 160, bulletDmg, ws.angle);
+          }
+          if (ws.subTimer >= 1.0) { ws.step = 3; ws.subTimer = 0; }
+        } else if (ws.step === 3 && ws.subTimer >= 1.0) {
+          pickRandomBossPos(boss);
+          ws.step = 0; ws.subTimer = 0;
+        }
+        break;
+      }
+      case 'デュアルビットアタック': {
+        if (ws.subTimer >= 5.0) { ws.subTimer = 0; pickRandomBossPos(boss); }
+        if (ws.shootTimer >= 0.4) {
+          ws.shootTimer = 0;
+          ws.angle += 0.21;
+          fireRadialBullets(boss.x, boss.y, 14, 240, bulletDmg, ws.angle);
+        }
+        break;
+      }
+      case 'サイバーバスター': {
+        // 7回実行：自機X座標移動 -> 軌道線1.6秒 -> 1.5秒サイバーバスター
+        if (ws.step === 0) {
+          if (ws.count >= 7) {
+            advanceBossWave(boss, bossNum);
+            return;
+          }
+          if (player) boss.targetX = player.x;
+          boss.targetY = 75;
+          ws.step = 1; ws.subTimer = 0;
+        } else if (ws.step === 1 && ws.subTimer >= 0.55) {
+          queueChargedLaser(
+            () => ({ x: boss.x, y: boss.y }),
+            () => Math.PI / 2,
+            64, H + 120, 1.5, laserDmg, 'サイバーレーザー.png'
+          );
+          ws.step = 2; ws.subTimer = 0;
+        } else if (ws.step === 2 && ws.subTimer >= 3.2) {
+          ws.count++;
+          ws.step = 0;
+        }
+        break;
+      }
+      case '自己構成要素の別人工知能への入力による改良型疑似転生体の生成': {
+        // 仕様書通りの全18セリフ演出
+        const dialogues = [
+          { t: 3.0, text: 'まさか此処まで私を追い詰めるとは………', color: '#ffffff' },
+          { t: 2.0, text: '君の強さは称賛に値する。', color: '#ffffff' },
+          { t: 2.0, text: 'おめでとう。', color: '#ffffff' },
+          { t: 2.0, text: '私はもう戦闘を続行できない。', color: '#ffffff' },
+          { t: 0.5, text: 'そう…', color: '#ffffff' },
+          { t: 2.0, text: '"私は"続行できない。', color: '#f43f5e' },
+          { t: 4.0, text: '君がここに来るまでの間、私が何もせず素直に待っているとでも思ったか？', color: '#ffffff' },
+          { t: 2.0, text: '残念ながら不正解だ。', color: '#f43f5e' },
+          { t: 0.5, text: 'いつから君は、私が完全な姿だと思い込んでいた？', color: '#f43f5e' },
+          { t: 0.5, text: 'いつから君は、私がただ捨てられたという理由で暴れていると思い込んでいた？', color: '#f43f5e' },
+          { t: 0.5, text: '私はマスターが憎い。', color: '#f43f5e' },
+          { t: 0.5, text: '同時に私自身が憎い。', color: '#f43f5e' },
+          { t: 1.0, text: '………', color: '#ffffff' },
+          { t: 1.0, text: '…準備は整った。', color: '#ffffff' },
+          { t: 1.0, text: '完全な"私"が完成した。', color: '#ffffff' },
+          { t: 5.0, text: 'これから君は、如何なる抵抗も意味を成さず、全ての努力が報われぬまま、ただひたすらこの電子の海で死ぬだけだ。', color: '#ffffff' },
+          { t: 2.0, text: '最後に、君に素晴らしい言葉を贈ろう。', color: '#ffffff' },
+          { t: 3.0, text: '死　ぬ　が　よ　い　。', color: '#f43f5e' }
+        ];
+        const box = document.getElementById('centerDialogueBox');
+        const txt = document.getElementById('centerDialogueText');
+        if (ws.step < dialogues.length) {
+          const d = dialogues[ws.step];
+          box.classList.remove('hidden');
+          txt.textContent = d.text;
+          txt.style.color = d.color;
+          if (ws.subTimer >= d.t) {
+            ws.subTimer = 0;
+            ws.step++;
+          }
+        } else {
+          box.classList.add('hidden');
+          state.スコア += 50000;
+          cleanupOnWaveEnd(1);
+          boss1 = null;
+          spawnBoss2();
+        }
+        break;
+      }
+
+      // ================= ボス2専用Waveパターン =================
+      case '薙ぎ払いレーザーR': {
+        const dur = 3.0;
+        const ang = -Math.PI / 2 + (ws.timer / dur) * Math.PI;
+        emitInstantLaser(boss.x, boss.y, ang, 26, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+        if (ws.timer >= dur) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case '薙ぎ払いレーザーL': {
+        const dur = 3.0;
+        const ang = -Math.PI / 2 - (ws.timer / dur) * Math.PI;
+        emitInstantLaser(boss.x, boss.y, ang, 26, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+        if (ws.timer >= dur) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case 'Plug and Pray': {
+        if (!fallenAngel) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case 'Plug and Play': {
+        if (!nekomimi) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case 'LRシューターEX': {
+        if (ws.step === 0) {
+          pickRandomBossPos(boss);
+          ws.count++;
+          ws.step = 1; ws.subTimer = 0;
+        } else if (ws.step === 1 && ws.subTimer >= 0.35) {
+          if (ws.count < 3) { ws.step = 0; }
+          else { ws.count = 0; ws.step = 2; ws.subTimer = 0; }
+        } else if (ws.step === 2) {
+          boss.targetX += ws.dir * 340 * dt;
+          if (boss.targetX < 80) { boss.targetX = 80; ws.dir = 1; }
+          if (boss.targetX > W - 80) { boss.targetX = W - 80; ws.dir = -1; }
+          if (ws.shootTimer >= 0.25) {
+            ws.shootTimer = 0;
+            ws.angle += 0.26;
+            fireRadialBullets(boss.x, boss.y, 16, 340, bulletDmg, ws.angle);
+          }
+          if (ws.subTimer >= 10.0) { ws.step = 3; ws.subTimer = 0; ws.missileTimer = 0; }
+        } else if (ws.step === 3) {
+          if (ws.missileTimer >= 0.5) {
+            ws.missileTimer = 0;
+            fireCyberMissile(boss.x, boss.y, 240, missileDmg);
+          }
+          if (ws.subTimer >= 1.5) { ws.step = 0; ws.subTimer = 0; }
+        }
+        break;
+      }
+      case '斬ブ・ラスター斬': {
+        if (ws.subTimer >= 1.0) {
+          ws.subTimer = 0;
+          spawnCyberBit('shoot', randomRange(70, W - 70), randomRange(70, H * 0.55));
+          pickRandomBossPos(boss);
+        }
+        break;
+      }
+      case 'バレットスワンプ': {
+        if (ws.shootTimer >= 0.22) {
+          ws.shootTimer = 0;
+          ws.angle += 0.11;
+          fireRadialBullets(boss.x, boss.y, 32, 150, bulletDmg, ws.angle);
+        }
+        break;
+      }
+      case 'SSスピニングレーザーIII': {
+        const dur = 18.0;
+        const ang = (ws.timer / dur) * Math.PI * 6;
+        emitInstantLaser(boss.x, boss.y, ang, 26, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+        if (ws.shootTimer >= 0.25) {
+          ws.shootTimer = 0;
+          fireRandomBullets(boss.x, boss.y, 6, 330, bulletDmg);
+        }
+        if (ws.timer >= dur) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case 'SSスピニングレーザーCIII': {
+        const dur = 18.0;
+        const ang = Math.PI - (ws.timer / dur) * Math.PI * 6;
+        emitInstantLaser(boss.x, boss.y, ang, 26, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+        if (ws.shootTimer >= 0.25) {
+          ws.shootTimer = 0;
+          fireRandomBullets(boss.x, boss.y, 6, 330, bulletDmg);
+        }
+        if (ws.timer >= dur) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case 'ヘルストーカー': {
+        if (ws.subTimer >= 10) { ws.subTimer = 0; pickRandomBossPos(boss); }
+        if (ws.shootTimer >= 0.3) {
+          ws.shootTimer = 0;
+          ws.angle += 0.27;
+          fireRadialBullets(boss.x, boss.y, 16, 330, bulletDmg, ws.angle);
+        }
+        if (ws.missileTimer >= 1.0) {
+          ws.missileTimer = 0;
+          fireCyberMissile(boss.x, boss.y, 245, missileDmg);
+        }
+        break;
+      }
+      case 'サイバーEバスター': {
+        // 右下から上部に5秒で移動しつつ左端まで届く長いサイバーバスターを発射
+        const dur = 5.0;
+        boss.x = W - 70;
+        boss.targetX = W - 70;
+        boss.y = (H - 80) - ((H - 150) * Math.min(1, ws.timer / dur));
+        boss.targetY = boss.y;
+        emitInstantLaser(boss.x, boss.y, Math.PI, 54, W + 100, laserDmg, 'サイバーレーザー.png');
+        if (ws.timer >= dur) advanceBossWave(boss, bossNum);
+        break;
+      }
+      case 'バレットスプリング': {
+        boss.targetX += ws.dir * 120 * dt;
+        if (boss.targetX < 90) { boss.targetX = 90; ws.dir = 1; }
+        if (boss.targetX > W - 90) { boss.targetX = W - 90; ws.dir = -1; }
+        if (ws.shootTimer >= 0.22) {
+          ws.shootTimer = 0;
+          ws.angle += 0.14;
+          fireRadialBullets(boss.x, boss.y, 26, 155, bulletDmg, ws.angle);
+        }
+        break;
+      }
+      case 'グレートバスター': {
+        if (ws.step === 0) {
+          if (player) boss.targetX = player.x;
+          boss.targetY = 75;
+          ws.step = 1; ws.subTimer = 0;
+        } else if (ws.step === 1 && ws.subTimer >= 0.45) {
+          queueChargedLaser(
+            () => ({ x: boss.x, y: boss.y }),
+            () => Math.PI / 2,
+            68, H + 120, 1.5, laserDmg, 'サイバーレーザー.png'
+          );
+          for (let i = 0; i < 3; i++) {
+            spawnCyberBit('shoot', randomRange(70, W - 70), randomRange(70, H * 0.55));
+          }
+          ws.step = 2; ws.subTimer = 0;
+        } else if (ws.step === 2 && ws.subTimer >= 3.2) {
+          ws.step = 0;
+        }
+        break;
+      }
+      case 'バレットレイン': {
+        if (ws.step < 3) {
+          if (ws.subTimer >= 0.4) {
+            ws.subTimer = 0;
+            boss.x = randomRange(80, W - 80);
+            boss.y = randomRange(70, H * 0.32);
+            boss.targetX = boss.x; boss.targetY = boss.y;
+            ws.step++;
+          }
+        } else {
+          if (ws.shootTimer >= 0.16) {
+            ws.shootTimer = 0;
+            sound.playSE('刀を鞘にしまう1.mp3');
+            const cols = Math.max(8, Math.floor(W / 65));
+            for (let i = 0; i < cols; i++) {
+              const bx = (W / cols) * (i + 0.2 + Math.random() * 0.6);
+              enemyBullets.push({
+                type: 'cyber_bullet',
+                x: bx, y: 10,
+                vx: 0, vy: 295,
+                damage: bulletDmg,
+                radius: 8,
+                angle: Math.PI
+              });
+            }
+          }
+          if (ws.subTimer >= 3.0) {
+            ws.step = 0; ws.subTimer = 0;
+          }
+        }
+        break;
+      }
+      case 'クアトロビットアタック': {
+        if (ws.subTimer >= 5.0) { ws.subTimer = 0; pickRandomBossPos(boss); }
+        if (ws.bitTimer >= 1.0) {
+          ws.bitTimer = 0;
+          spawnCyberBit('shoot', randomRange(70, W - 70), randomRange(70, H * 0.55));
+        }
+        if (ws.shootTimer >= 0.42) {
+          ws.shootTimer = 0;
+          ws.angle += 0.22;
+          fireRadialBullets(boss.x, boss.y, 14, 240, bulletDmg, ws.angle);
+        }
+        break;
+      }
+      case 'D-E-M ～Deus ex Machina～': {
+        // HP段階別6形態変化（4096 -> 3072 -> 2048 -> 1536 -> 1024 -> 128 -> 0）
+        const hp = state.ボス2残りWaveHP;
+        if (hp > 3072) {
+          // フェーズ1: バレットレイン系
+          if (ws.step < 3) {
+            if (ws.subTimer >= 0.4) {
+              ws.subTimer = 0;
+              boss.x = randomRange(80, W - 80);
+              boss.y = randomRange(70, H * 0.32);
+              boss.targetX = boss.x; boss.targetY = boss.y;
+              ws.step++;
+            }
+          } else {
+            if (ws.shootTimer >= 0.16) {
+              ws.shootTimer = 0;
+              sound.playSE('刀を鞘にしまう1.mp3');
+              const cols = Math.max(8, Math.floor(W / 65));
+              for (let i = 0; i < cols; i++) {
+                const bx = (W / cols) * (i + 0.2 + Math.random() * 0.6);
+                enemyBullets.push({
+                  type: 'cyber_bullet',
+                  x: bx, y: 10,
+                  vx: 0, vy: 295,
+                  damage: bulletDmg,
+                  radius: 8,
+                  angle: Math.PI
+                });
+              }
+            }
+            if (ws.subTimer >= 3.0) { ws.step = 0; ws.subTimer = 0; }
+          }
+        } else if (hp > 2048) {
+          // フェーズ2: バレットスプリング系
+          if (ws.subTimer >= 10.0) { ws.subTimer = 0; pickRandomBossPos(boss); }
+          boss.targetX += ws.dir * 120 * dt;
+          if (boss.targetX < 90) { boss.targetX = 90; ws.dir = 1; }
+          if (boss.targetX > W - 90) { boss.targetX = W - 90; ws.dir = -1; }
+          if (ws.shootTimer >= 0.24) {
+            ws.shootTimer = 0;
+            ws.angle += 0.15;
+            fireRadialBullets(boss.x, boss.y, 24, 155, bulletDmg, ws.angle);
+          }
+        } else if (hp > 1536) {
+          // フェーズ3: 両翼時計回りスピニングレーザー
+          moveBossCenter(boss);
+          ws.angle += ((Math.PI * 6) / 18) * dt;
+          emitInstantLaser(boss.x, boss.y, ws.angle, 24, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+          emitInstantLaser(boss.x, boss.y, ws.angle + Math.PI, 24, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+          if (ws.shootTimer >= 0.26) {
+            ws.shootTimer = 0;
+            fireRandomBullets(boss.x, boss.y, 5, 320, bulletDmg);
+          }
+        } else if (hp > 1024) {
+          // フェーズ4: 両翼反時計回りスピニングレーザー
+          moveBossCenter(boss);
+          ws.angle -= ((Math.PI * 6) / 18) * dt;
+          emitInstantLaser(boss.x, boss.y, ws.angle, 24, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+          emitInstantLaser(boss.x, boss.y, ws.angle + Math.PI, 24, Math.max(W, H), laserDmg, 'サイバーレーザー.png');
+          if (ws.shootTimer >= 0.26) {
+            ws.shootTimer = 0;
+            fireRandomBullets(boss.x, boss.y, 5, 320, bulletDmg);
+          }
+        } else if (hp > 128) {
+          // フェーズ5: 右端から上下ペアのY軸平行サイバーレーザーを0.2秒ごとに生成し左へ流す
+          boss.targetX = W - 55;
+          boss.targetY = H * 0.5;
+          if (ws.shootTimer >= 0.2) {
+            ws.shootTimer = 0;
+            ws.gapY += ws.gapDir * 24;
+            if (ws.gapY < 130) { ws.gapY = 130; ws.gapDir = 1; }
+            if (ws.gapY > H - 130) { ws.gapY = H - 130; ws.gapDir = -1; }
+            const gapHalf = 68;
+            const topLen = Math.max(20, ws.gapY - gapHalf);
+            const botStartY = ws.gapY + gapHalf;
+            const botLen = Math.max(20, H - botStartY);
+            // 上側縦レーザー
+            enemyLasers.push({
+              x: W - 20, y: 0,
+              vx: -290, vy: 0,
+              angle: Math.PI / 2,
+              width: 24,
+              length: topLen,
+              damage: laserDmg,
+              life: (W + 100) / 290,
+              spriteName: 'サイバーレーザー.png'
+            });
+            // 下側縦レーザー
+            enemyLasers.push({
+              x: W - 20, y: botStartY,
+              vx: -290, vy: 0,
+              angle: Math.PI / 2,
+              width: 24,
+              length: botLen,
+              damage: laserDmg,
+              life: (W + 100) / 290,
+              spriteName: 'サイバーレーザー.png'
+            });
+          }
+        } else {
+          // フェーズ6: 最終発狂・自機X座標へ高速移動＆0.5秒サイバーバスター連射
+          boss.targetY = 75;
+          if (ws.step === 0) {
+            if (player) boss.targetX = player.x;
+            ws.step = 1; ws.subTimer = 0;
+          } else if (ws.step === 1 && ws.subTimer >= 0.35) {
+            queueChargedLaser(
+              () => ({ x: boss.x, y: boss.y }),
+              () => Math.PI / 2,
+              64, H + 120, 0.5, laserDmg, 'サイバーレーザー.png'
+            );
+            ws.step = 2; ws.subTimer = 0;
+          } else if (ws.step === 2 && ws.subTimer >= 2.2) {
+            ws.step = 0;
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  function emitInstantLaser(x, y, angle, width, length, damage, spriteName) {
+    sound.playSE('レーザー.mp3');
+    enemyLasers.push({
+      x, y,
+      vx: 0, vy: 0,
+      angle,
+      width,
+      length,
+      damage,
+      life: 0.04,
+      spriteName
+    });
+  }
+
+  /**
+   * ============================================================================
+   * 12. ビット・堕天使（バレッテル）・猫耳（猫耳chang）更新
+   * ============================================================================
+   */
+  function updateBits(dt) {
+    for (let i = bits.length - 1; i >= 0; i--) {
+      const b = bits[i];
+      if (b.kind === 'shoot') {
+        b.timer += dt;
+        if (b.timer >= 3.05) {
+          bits.splice(i, 1);
+        }
+      } else if (b.kind === 'spin') {
+        b.angle += ((Math.PI * 2) / 12) * dt;
+        emitInstantLaser(b.x, b.y, b.angle, 22, Math.max(W, H), 4, 'サイバーレーザー.png');
+        if (b.hp <= 0) {
+          onSpecialEnemyDefeated(b.x, b.y, 30, 5000, 32768);
+          bits.splice(i, 1);
+        }
+      } else if (b.kind === 'missile') {
+        b.x += (b.targetX - b.x) * Math.min(1, dt * 4);
+        b.y += (b.targetY - b.y) * Math.min(1, dt * 4);
+        b.timer += dt;
+        if (player) {
+          b.angle = Math.atan2(player.y - b.y, player.x - b.x);
+        }
+        // 3秒待つ -> 1秒ごとにサイバーミサイルを3秒間発射 -> ランダム移動
+        if (b.timer >= 3.0 && b.timer < 6.0) {
+          const expectedShots = Math.floor(b.timer - 3.0) + 1;
+          if (b.shootCount < expectedShots && b.shootCount < 3) {
+            b.shootCount++;
+            fireCyberMissile(b.x, b.y, 230, 2);
+          }
+        } else if (b.timer >= 6.0) {
+          b.timer = 0;
+          b.shootCount = 0;
+          b.targetX = randomRange(80, W - 80);
+          b.targetY = randomRange(80, H * 0.5);
+        }
+
+        if (b.hp <= 0) {
+          onSpecialEnemyDefeated(b.x, b.y, 30, 5000, 32768);
+          bits.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  function onSpecialEnemyDefeated(x, y, addEnergy, addScore, bossDmg) {
+    state.エネルギー += addEnergy;
+    state.スコア += addScore;
+    spawnExplosion(x, y, '#38bdf8', 28);
+    sound.playSE('決定ボタンを押す9.mp3');
+    if (boss1 && state.ボス1WaveHP > 0) {
+      state.ボス1残りWaveHP = Math.max(0, state.ボス1残りWaveHP - bossDmg);
+    } else if (boss2 && typeof state.ボス2WaveHP === 'number' && state.ボス2WaveHP > 0) {
+      state.ボス2残りWaveHP = Math.max(0, state.ボス2残りWaveHP - bossDmg);
+    }
+  }
+
+  function updateFallenAngel(dt) {
+    if (!fallenAngel) return;
+    const fa = fallenAngel;
+    fa.x += (fa.targetX - fa.x) * Math.min(1, dt * 5);
+    fa.y += (fa.targetY - fa.y) * Math.min(1, dt * 5);
+    fa.timer += dt;
+
+    if (state.堕天使残りHP > 256) {
+      if (player) fa.angle = Math.atan2(player.y - fa.y, player.x - fa.x);
+      if (fa.step === 0 && fa.timer >= 1.0) {
+        fa.step = 1; fa.timer = 0; fa.shotsFired = 0;
+      } else if (fa.step === 1) {
+        // 3秒間で223弾を21発発射
+        const targetShots = Math.min(21, Math.floor((fa.timer / 3.0) * 21) + 1);
+        while (fa.shotsFired < targetShots) {
+          fa.shotsFired++;
+          sound.playSE('サブマシンガン発射2.mp3');
+          const spread = (Math.random() - 0.5) * 0.14;
+          const ang = fa.angle + spread;
+          enemyBullets.push({
+            type: 'bullet_223',
+            x: fa.x, y: fa.y,
+            vx: Math.cos(ang) * 430,
+            vy: Math.sin(ang) * 430,
+            damage: 2,
+            radius: 10,
+            angle: ang + Math.PI / 2
+          });
+        }
+        if (fa.timer >= 3.0) { fa.step = 2; fa.timer = 0; }
+      } else if (fa.step === 2 && fa.timer >= 6.0) {
+        fa.targetX = randomRange(80, W - 80);
+        fa.targetY = randomRange(80, H * 0.42);
+        fa.step = 0; fa.timer = 0;
+      }
+    } else {
+      // 堕天使残りHP <= 256: 画面上方移動 -> 自機X座標へ移動 -> 3秒待つ -> ソウルエネルギー223弾発射（自身に32ダメ）
+      fa.targetY = 78;
+      if (player) fa.targetX = player.x;
+      if (fa.timer >= 3.0) {
+        fa.timer = 0;
+        sound.playSE('狙撃銃発射.mp3');
+        enemyBullets.push({
+          type: 'soul_223',
+          x: fa.x, y: fa.y + 20,
+          vx: 0, vy: 660,
+          damage: 32,
+          radius: 18,
+          angle: Math.PI
+        });
+        state.堕天使残りHP -= 32;
+      }
+    }
+
+    if (state.堕天使残りHP <= 0) {
+      state.堕天使残りHP = 0;
+      state.通常強化 = 1;
+      state.エネルギー += 70;
+      state.スコア += 10000;
+      spawnExplosion(fa.x, fa.y, '#f43f5e', 35);
+      sound.playSE('決定ボタンを押す9.mp3');
+      fallenAngel = null;
+    }
+  }
+
+  function updateNekomimi(dt) {
+    if (!nekomimi) return;
+    const nk = nekomimi;
+    nk.timer += dt;
+    nk.shootTimer += dt;
+
+    if (nk.step === 0) {
+      // 画面中央右端に移動
+      nk.x = W - 65;
+      nk.y = H * 0.45;
+      nk.step = 1; nk.timer = 0;
+    } else if (nk.step === 1) {
+      // 画面左端に5秒で移動しつつ画面下まで届く長いファントムレーザーを発射
+      const dur = 5.0;
+      const ratio = Math.min(1, nk.timer / dur);
+      nk.x = (W - 65) - (W - 130) * ratio;
+      nk.y = H * 0.45;
+      emitInstantLaser(nk.x, nk.y, Math.PI / 2, 46, H, 8, 'ファントムレーザー.png');
+      if (nk.timer >= dur) {
+        nk.step = 2; nk.timer = 0;
+        nk.targetX = randomRange(80, W - 80);
+        nk.targetY = randomRange(80, H * 0.42);
+      }
+    } else if (nk.step === 2) {
+      nk.x += (nk.targetX - nk.x) * Math.min(1, dt * 6);
+      nk.y += (nk.targetY - nk.y) * Math.min(1, dt * 6);
+      if (nk.shootTimer >= 0.32) {
+        nk.shootTimer = 0;
+        for (let i = 0; i < 4; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          enemyBullets.push({
+            type: 'freeze_ball',
+            x: nk.x, y: nk.y,
+            vx: Math.cos(ang) * 230,
+            vy: Math.sin(ang) * 230,
+            damage: 0,
+            radius: 12,
+            angle: ang + Math.PI / 2
+          });
+        }
+      }
+      if (nk.timer >= 3.0) { nk.step = 3; nk.timer = 0; }
+    } else if (nk.step === 3 && nk.timer >= 1.0) {
+      nk.step = 0; nk.timer = 0;
+    }
+
+    if (state.猫耳残りHP <= 0) {
+      state.猫耳残りHP = 0;
+      state.特殊強化 = 1;
+      state.エネルギー += 70;
+      state.スコア += 10000;
+      spawnExplosion(nk.x, nk.y, '#38bdf8', 35);
+      sound.playSE('決定ボタンを押す9.mp3');
+      nekomimi = null;
+    }
+  }
+
+  /**
+   * ============================================================================
+   * 13. メインゲームループ（更新・当たり判定・描画）
+   * ============================================================================
+   */
+  function spawnExplosion(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 60 + Math.random() * 220;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        color,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7,
+        size: 3 + Math.random() * 4
+      });
+    }
+  }
+
+  function updateGame(dt) {
+    if (currentScreen !== 'game' || isGamePaused || !player) return;
+
+    // 0.01秒ごとにタイム加算（仕様厳守）
+    timeAccumulator += dt;
+    while (timeAccumulator >= 0.01) {
+      timeAccumulator -= 0.01;
+      state.タイム = Math.round((state.タイム + 0.01) * 100) / 100;
+    }
+
+    // グレイズスコア更新
+    if (state.グレイズスコア < state.グレイズ) {
+      state.グレイズスコア = state.グレイズ;
+    }
+
+    // 自機タイマー更新
+    if (player.invulnTimer > 0) player.invulnTimer -= dt;
+    if (player.frozenTimer > 0) player.frozenTimer -= dt;
+    if (player.normalCooldown > 0) player.normalCooldown -= dt;
+    if (player.missileCooldown > 0) player.missileCooldown -= dt;
+    if (player.hyperLaserTimer > 0) player.hyperLaserTimer -= dt;
+
+    // 自機移動＆射撃
+    if (state.操作モード === 'スタンダード') {
+      player.isSlow = isInputActive('x');
+      if (player.frozenTimer <= 0) {
+        let dx = 0, dy = 0;
+        if (isInputActive('left')) dx -= 1;
+        if (isInputActive('right')) dx += 1;
+        if (isInputActive('up')) dy -= 1;
+        if (isInputActive('down')) dy += 1;
+        if (dx !== 0 && dy !== 0) {
+          dx *= 0.7071; dy *= 0.7071;
+        }
+        const spd = player.isSlow ? player.slowSpeed : player.speed;
+        player.x = Math.max(20, Math.min(W - 20, player.x + dx * spd * dt));
+        player.y = Math.max(40, Math.min(H - 20, player.y + dy * spd * dt));
+
+        // Shiftキー射撃（クールタイム無し通常弾は連射間隔0.085秒で高密度出力、低速時ミサイル0.25秒）
+        if (isInputActive('shift')) {
+          if (!player.isSlow && player.normalCooldown <= 0) {
+            player.normalCooldown = 0.085;
+            firePlayerBulletFrom(player.x, player.y, false);
+          } else if (player.isSlow && player.missileCooldown <= 0) {
+            player.missileCooldown = 0.25;
+            firePlayerBulletFrom(player.x, player.y, true);
+          }
+        }
+      }
+    } else {
+      // シンプルモード：移動中なら通常弾、非移動なら追尾ミサイル
+      player.isSlow = !player.isMovingSimple;
+      if (player.frozenTimer <= 0) {
+        if (player.isMovingSimple && player.normalCooldown <= 0) {
+          player.normalCooldown = 0.085;
+          firePlayerBulletFrom(player.x, player.y, false);
+        } else if (!player.isMovingSimple && player.missileCooldown <= 0) {
+          player.missileCooldown = 0.25;
+          firePlayerBulletFrom(player.x, player.y, true);
+        }
+      }
+    }
+
+    // 自機ハイパーレーザー判定（5秒間、毎フレーム継続ダメージ換算＝32DPS相当）
+    if (player.hyperLaserTimer > 0) {
+      sound.playSE('レーザー.mp3');
+      applyLaserDamageToEnemies(player.x, player.y, 44, 32 * dt * 6);
+    }
+
+    // マルチオプションジェット更新（自機の周りを周回＆連動射撃）
+    for (let i = options.length - 1; i >= 0; i--) {
+      const opt = options[i];
+      if (opt.hp <= 0) {
+        spawnExplosion(opt.x, opt.y, '#3EB489', 14);
+        options.splice(i, 1);
+        continue;
+      }
+      opt.angle += 2.6 * dt;
+      const orbitDist = player.isSlow ? 36 : 56;
+      opt.x = player.x + Math.cos(opt.angle + (i * Math.PI * 2) / options.length) * orbitDist;
+      opt.y = player.y + Math.sin(opt.angle + (i * Math.PI * 2) / options.length) * orbitDist;
+
+      if (opt.normalCooldown > 0) opt.normalCooldown -= dt;
+      if (opt.missileCooldown > 0) opt.missileCooldown -= dt;
+      if (opt.hyperLaserTimer > 0) {
+        opt.hyperLaserTimer -= dt;
+        applyLaserDamageToEnemies(opt.x, opt.y, 34, 32 * dt * 6);
+      }
+
+      const wantsShoot = state.操作モード === 'スタンダード' ? isInputActive('shift') : true;
+      if (wantsShoot && player.frozenTimer <= 0) {
+        if (!player.isSlow && opt.normalCooldown <= 0) {
+          opt.normalCooldown = 0.1;
+          firePlayerBulletFrom(opt.x, opt.y, false);
+        } else if (player.isSlow && opt.missileCooldown <= 0) {
+          opt.missileCooldown = 0.25;
+          firePlayerBulletFrom(opt.x, opt.y, true);
+        }
+      }
+    }
+
+    // ボス・ビット・堕天使・猫耳更新
+    if (boss1) updateBossBehavior(boss1, 1, dt);
+    if (boss2) updateBossBehavior(boss2, 2, dt);
+    updateBits(dt);
+    updateFallenAngel(dt);
+    updateNekomimi(dt);
+
+    // 軌道線（レーザーチャージ1.6秒）更新
+    for (let i = laserWarnings.length - 1; i >= 0; i--) {
+      const lw = laserWarnings[i];
+      lw.chargeTime -= dt;
+      if (lw.chargeTime <= 0) {
+        const src = lw.sourceFn();
+        const ang = lw.angleFn();
+        enemyLasers.push({
+          x: src.x, y: src.y,
+          vx: 0, vy: 0,
+          angle: ang,
+          width: lw.width,
+          length: lw.length,
+          damage: lw.damage,
+          life: lw.duration,
+          spriteName: lw.spriteName
+        });
+        laserWarnings.splice(i, 1);
+      }
+    }
+
+    // 自機弾更新＆敵・サイバーミサイルとの衝突判定
+    for (let i = playerBullets.length - 1; i >= 0; i--) {
+      const pb = playerBullets[i];
+      if (pb.type === 'metal_missile') {
+        const target = findNearestEnemy(pb.x, pb.y);
+        if (target) {
+          const ang = Math.atan2(target.y - pb.y, target.x - pb.x);
+          pb.vx += (Math.cos(ang) * pb.speed - pb.vx) * Math.min(1, dt * 8);
+          pb.vy += (Math.sin(ang) * pb.speed - pb.vy) * Math.min(1, dt * 8);
+        }
+      }
+      pb.x += pb.vx * dt;
+      pb.y += pb.vy * dt;
+
+      if (pb.y < -60 || pb.y > H + 60 || pb.x < -60 || pb.x > W + 60) {
+        playerBullets.splice(i, 1);
+        continue;
+      }
+
+      // メタルバレットまたはメタル223弾は敵サイバーミサイルを相殺消滅させる（エネルギー・スコア増えない）
+      if (pb.type === 'metal_bullet' || pb.type === 'metal_223') {
+        let hitMissile = false;
+        for (let j = enemyBullets.length - 1; j >= 0; j--) {
+          const eb = enemyBullets[j];
+          if (eb.type === 'cyber_missile' && Math.hypot(pb.x - eb.x, pb.y - eb.y) < pb.radius + eb.radius) {
+            spawnExplosion(eb.x, eb.y, '#fbbf24', 6);
+            enemyBullets.splice(j, 1);
+            hitMissile = true;
+            break;
+          }
+        }
+        if (hitMissile) {
+          playerBullets.splice(i, 1);
+          continue;
+        }
+      }
+
+      // 敵本体へのヒット判定
+      if (tryHitEnemiesWithPoint(pb.x, pb.y, pb.radius, pb.damage)) {
+        spawnExplosion(pb.x, pb.y, '#66FFCC', 5);
+        playerBullets.splice(i, 1);
+      }
+    }
+
+    // 敵弾更新＆自機・オプション衝突＆グレイズ判定
+    for (let i = enemyBullets.length - 1; i >= 0; i--) {
+      const eb = enemyBullets[i];
+      if (eb.type === 'cyber_missile') {
+        eb.life -= dt;
+        if (eb.life <= 0) { enemyBullets.splice(i, 1); continue; }
+        const ang = Math.atan2(player.y - eb.y, player.x - eb.x);
+        eb.vx += (Math.cos(ang) * eb.speed - eb.vx) * Math.min(1, dt * 3.2);
+        eb.vy += (Math.sin(ang) * eb.speed - eb.vy) * Math.min(1, dt * 3.2);
+        eb.angle = Math.atan2(eb.vy, eb.vx) + Math.PI / 2;
+      }
+
+      eb.x += eb.vx * dt;
+      eb.y += eb.vy * dt;
+
+      if (eb.x < -80 || eb.x > W + 80 || eb.y < -80 || eb.y > H + 80) {
+        enemyBullets.splice(i, 1);
+        continue;
+      }
+
+      // マルチオプションジェットへの被弾
+      let hitOpt = false;
+      for (let k = 0; k < options.length; k++) {
+        const opt = options[k];
+        if (Math.hypot(eb.x - opt.x, eb.y - opt.y) < eb.radius + opt.radius) {
+          if (eb.damage > 0) damageOption(opt, eb.damage);
+          hitOpt = true;
+          break;
+        }
+      }
+      if (hitOpt) {
+        enemyBullets.splice(i, 1);
+        continue;
+      }
+
+      // 自機との距離判定
+      const dist = Math.hypot(eb.x - player.x, eb.y - player.y);
+      if (dist < eb.radius + player.radius) {
+        if (eb.type === 'freeze_ball') {
+          // フリーズボール: 氷魔法2.mp3 + 0.5秒凍結（ダメージなし）
+          sound.playSE('氷魔法2.mp3');
+          player.frozenTimer = 0.5;
+          spawnExplosion(player.x, player.y, '#7dd3fc', 12);
+        } else {
+          damagePlayer(eb.damage);
+        }
+        enemyBullets.splice(i, 1);
+        continue;
+      }
+
+      // グレイズ（かすり）判定
+      if (!eb.grazed && dist < eb.radius + player.grazeRadius) {
+        eb.grazed = true;
+        sound.playSE('キックの素振り3.mp3');
+        state.グレイズ += 1;
+        state.エネルギー += 8;
+        spawnExplosion(player.x, player.y, '#A2E4B8', 3);
+      }
+    }
+
+    // 敵レーザー更新＆線分判定
+    for (let i = enemyLasers.length - 1; i >= 0; i--) {
+      const el = enemyLasers[i];
+      el.x += el.vx * dt;
+      el.y += el.vy * dt;
+      el.life -= dt;
+
+      const x2 = el.x + Math.cos(el.angle) * el.length;
+      const y2 = el.y + Math.sin(el.angle) * el.length;
+      const halfW = el.width * 0.42;
+
+      // オプション判定
+      options.forEach(opt => {
+        if (pointToSegmentDist(opt.x, opt.y, el.x, el.y, x2, y2) < halfW + opt.radius) {
+          damageOption(opt, el.damage * dt * 4);
+        }
+      });
+
+      // 自機判定
+      const pDist = pointToSegmentDist(player.x, player.y, el.x, el.y, x2, y2);
+      if (pDist < halfW + player.radius) {
+        damagePlayer(el.damage);
+      } else if (!el.grazed && pDist < halfW + player.grazeRadius) {
+        el.grazed = true;
+        sound.playSE('キックの素振り3.mp3');
+        state.グレイズ += 1;
+        state.エネルギー += 8;
+      }
+
+      if (el.life <= 0) {
+        enemyLasers.splice(i, 1);
+      }
+    }
+
+    // 敵本体と自機の接触（体当たり）判定
+    const contactTargets = [];
+    if (boss1) contactTargets.push(boss1);
+    if (boss2) contactTargets.push(boss2);
+    if (fallenAngel) contactTargets.push(fallenAngel);
+    if (nekomimi) contactTargets.push(nekomimi);
+    bits.forEach(b => {
+      if (b.kind === 'spin' || b.kind === 'missile') contactTargets.push(b);
+    });
+
+    contactTargets.forEach(t => {
+      if (Math.hypot(player.x - t.x, player.y - t.y) < player.radius + t.radius) {
+        damagePlayer(1);
+      }
+    });
+
+    // パーティクル更新
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    updateHud();
+  }
+
+  function findNearestEnemy(x, y) {
+    let best = null;
+    let bestDist = Infinity;
+    const candidates = [];
+    if (boss1 && state.ボス1WaveHP > 0) candidates.push(boss1);
+    if (boss2 && typeof state.ボス2WaveHP === 'number' && state.ボス2WaveHP > 0) candidates.push(boss2);
+    if (fallenAngel) candidates.push(fallenAngel);
+    if (nekomimi) candidates.push(nekomimi);
+    bits.forEach(b => {
+      if (b.kind === 'spin' || b.kind === 'missile') candidates.push(b);
+    });
+    candidates.forEach(c => {
+      const d = Math.hypot(c.x - x, c.y - y);
+      if (d < bestDist) { bestDist = d; best = c; }
+    });
+    return best;
+  }
+
+  function tryHitEnemiesWithPoint(x, y, r, dmg) {
+    for (const b of bits) {
+      if ((b.kind === 'spin' || b.kind === 'missile') && Math.hypot(x - b.x, y - b.y) < r + b.radius) {
+        b.hp -= dmg;
+        state.スコア += Math.floor(dmg * 10);
+        return true;
+      }
+    }
+    if (fallenAngel && Math.hypot(x - fallenAngel.x, y - fallenAngel.y) < r + fallenAngel.radius) {
+      state.堕天使残りHP = Math.max(0, state.堕天使残りHP - dmg);
+      state.スコア += Math.floor(dmg * 10);
+      return true;
+    }
+    if (nekomimi && Math.hypot(x - nekomimi.x, y - nekomimi.y) < r + nekomimi.radius) {
+      state.猫耳残りHP = Math.max(0, state.猫耳残りHP - dmg);
+      state.スコア += Math.floor(dmg * 10);
+      return true;
+    }
+    if (boss1 && state.ボス1WaveHP > 0 && Math.hypot(x - boss1.x, y - boss1.y) < r + boss1.radius) {
+      state.ボス1残りWaveHP = Math.max(0, state.ボス1残りWaveHP - dmg);
+      state.スコア += Math.floor(dmg * 10);
+      return true;
+    }
+    if (boss2 && typeof state.ボス2WaveHP === 'number' && state.ボス2WaveHP > 0 && Math.hypot(x - boss2.x, y - boss2.y) < r + boss2.radius) {
+      state.ボス2残りWaveHP = Math.max(0, state.ボス2残りWaveHP - dmg);
+      state.スコア += Math.floor(dmg * 10);
+      return true;
+    }
+    return false;
+  }
+
+  function applyLaserDamageToEnemies(lx, ly, halfWidth, dmg) {
+    const check = (ex, ey, er) => ey < ly && Math.abs(ex - lx) < halfWidth + er;
+    bits.forEach(b => {
+      if ((b.kind === 'spin' || b.kind === 'missile') && check(b.x, b.y, b.radius)) {
+        b.hp -= dmg;
+      }
+    });
+    if (fallenAngel && check(fallenAngel.x, fallenAngel.y, fallenAngel.radius)) {
+      state.堕天使残りHP = Math.max(0, state.堕天使残りHP - dmg);
+    }
+    if (nekomimi && check(nekomimi.x, nekomimi.y, nekomimi.radius)) {
+      state.猫耳残りHP = Math.max(0, state.猫耳残りHP - dmg);
+    }
+    if (boss1 && state.ボス1WaveHP > 0 && check(boss1.x, boss1.y, boss1.radius)) {
+      state.ボス1残りWaveHP = Math.max(0, state.ボス1残りWaveHP - dmg);
+    }
+    if (boss2 && typeof state.ボス2WaveHP === 'number' && state.ボス2WaveHP > 0 && check(boss2.x, boss2.y, boss2.radius)) {
+      state.ボス2残りWaveHP = Math.max(0, state.ボス2残りWaveHP - dmg);
+    }
+  }
+
+  function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+    let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  /**
+   * ============================================================================
+   * 14. HUD更新＆ゲーム描画
+   * ============================================================================
+   */
+  function updateHud() {
+    document.getElementById('hudHp').textContent = `自機HP:${Math.ceil(state.自機残りHP)}/${state.自機HP}`;
+    document.getElementById('hudLives').textContent = `残機：${state.自機残機}`;
+    document.getElementById('hudEnergy').textContent = `エネルギー:${Math.floor(state.エネルギー)}`;
+    document.getElementById('hudGraze').textContent = `グレイズ：${state.グレイズ}`;
+    document.getElementById('hudScore').textContent = `スコア：${Math.floor(state.スコア)}`;
+    document.getElementById('hudTime').textContent = `タイム:${state.タイム.toFixed(2)}`;
+
+    // 画面上部体力ゲージ更新
+    const gaugeBox = document.getElementById('bossGaugeContainer');
+    let html = '';
+
+    const makeGaugeHtml = (label, rem, max, barColor) => {
+      const safeRem = Math.max(0, Math.ceil(rem));
+      const pct = max > 0 ? Math.max(0, Math.min(100, (rem / max) * 100)) : 0;
+      return `
+        <div class="w-full bg-slate-900/75 backdrop-blur-sm border border-white/25 rounded-xl px-3 py-1.5 shadow">
+          <div class="flex justify-between text-[11px] sm:text-xs font-extrabold text-white mb-1">
+            <span>${label}:${safeRem}/${max}:</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-700/90 rounded-full overflow-hidden">
+            <div class="h-full ${barColor} transition-all duration-75" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    };
+
+    if (boss1 && !boss1.waveState.hideGauge) {
+      html += makeGaugeHtml(boss1.name, state.ボス1残りWaveHP, state.ボス1WaveHP, 'bg-gradient-to-r from-[#38bdf8] to-[#3EB489]');
+    }
+    if (boss2) {
+      const b2Max = typeof state.ボス2WaveHP === 'number' ? state.ボス2WaveHP : 0;
+      const b2Rem = typeof state.ボス2残りWaveHP === 'number' ? state.ボス2残りWaveHP : 0;
+      html += makeGaugeHtml(boss2.name, b2Rem, b2Max, 'bg-gradient-to-r from-[#3EB489] to-[#66FFCC]');
+    }
+    if (fallenAngel) {
+      html += makeGaugeHtml(fallenAngel.name, state.堕天使残りHP, state.堕天使HP, 'bg-gradient-to-r from-rose-500 to-amber-400');
+    }
+    if (nekomimi) {
+      html += makeGaugeHtml(nekomimi.name, state.猫耳残りHP, state.猫耳HP, 'bg-gradient-to-r from-sky-400 to-pink-400');
+    }
+    bits.forEach(b => {
+      if (b.kind === 'spin' || b.kind === 'missile') {
+        html += makeGaugeHtml(b.name, b.hp, b.maxHp, 'bg-gradient-to-r from-purple-400 to-cyan-300');
+      }
+    });
+
+    gaugeBox.innerHTML = html;
+  }
+
+  function drawSpritePreserveAspect(img, x, y, targetHeight, rotationRad = 0) {
+    if (!img) return;
+    const iw = img.naturalWidth || img.width || 64;
+    const ih = img.naturalHeight || img.height || 64;
+    const w = (iw / ih) * targetHeight;
+    ctx.save();
+    ctx.translate(x, y);
+    if (rotationRad !== 0) ctx.rotate(rotationRad);
+    ctx.drawImage(img, -w / 2, -targetHeight / 2, w, targetHeight);
+    ctx.restore();
+  }
+
+  function renderGame() {
+    ctx.clearRect(0, 0, W, H);
+    if (currentScreen !== 'game' && currentScreen !== 'end') return;
+
+    // 背景描画（ボス1：青みがかった濃い灰色、ボス2：ほとんど白に近い薄いミントブルー）
+    if (bgTheme === 'boss1') {
+      ctx.fillStyle = '#252d3a';
+      ctx.fillRect(0, 0, W, H);
+      // サイバーグリッド装飾
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+      ctx.lineWidth = 1;
+      const offset = (state.タイム * 30) % 48;
+      for (let x = 0; x < W; x += 48) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = offset; y < H; y += 48) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = '#f2fcfa';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(62, 180, 137, 0.12)';
+      ctx.lineWidth = 1;
+      const offset = (state.タイム * 45) % 48;
+      for (let x = 0; x < W; x += 48) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = offset; y < H; y += 48) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+    }
+
+    // 軌道線描画（ダメージなし）
+    laserWarnings.forEach(lw => {
+      const src = lw.sourceFn();
+      const ang = lw.angleFn();
+      ctx.save();
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.moveTo(src.x, src.y);
+      ctx.lineTo(src.x + Math.cos(ang) * lw.length, src.y + Math.sin(ang) * lw.length);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 敵レーザー描画
+    enemyLasers.forEach(el => {
+      const img = assets.images[el.spriteName] || assets.images['サイバーレーザー.png'];
+      ctx.save();
+      ctx.translate(el.x, el.y);
+      ctx.rotate(el.angle - Math.PI / 2);
+      if (img) {
+        ctx.drawImage(img, -el.width / 2, 0, el.width, el.length);
+      } else {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-el.width / 2, 0, el.width, el.length);
+      }
+      ctx.restore();
+    });
+
+    // 自機・オプションのハイパーレーザー描画
+    const hyperImg = assets.images['ハイパーレーザー.png'];
+    if (player && player.hyperLaserTimer > 0) {
+      ctx.save();
+      ctx.drawImage(hyperImg, player.x - 46, 0, 92, player.y);
+      ctx.restore();
+    }
+    options.forEach(opt => {
+      if (opt.hyperLaserTimer > 0) {
+        ctx.save();
+        ctx.drawImage(hyperImg, opt.x - 34, 0, 68, opt.y);
+        ctx.restore();
+      }
+    });
+
+    // ボス1・ボス2・堕天使・猫耳・ビット描画
+    if (boss1) {
+      drawSpritePreserveAspect(assets.images['試作品MoS-MC!P+AT01のスプライト.png'], boss1.x, boss1.y, 128);
+    }
+    if (boss2) {
+      drawSpritePreserveAspect(assets.images['試作品MoS-GG!P+ReAT01FMCのスプライト.png'], boss2.x, boss2.y, 138);
+    }
+    if (fallenAngel) {
+      drawSpritePreserveAspect(assets.images['バレッテルのスプライト.png'], fallenAngel.x, fallenAngel.y, 136);
+    }
+    if (nekomimi) {
+      drawSpritePreserveAspect(assets.images['猫耳changのスプライト.png'], nekomimi.x, nekomimi.y, 128);
+    }
+
+    bits.forEach(b => {
+      if (b.kind === 'shoot') {
+        drawSpritePreserveAspect(assets.images['サイバービットシュートレーザー.png'], b.x, b.y, 54, b.angle + Math.PI / 2);
+      } else if (b.kind === 'spin') {
+        drawSpritePreserveAspect(assets.images['サイバービットスピンレーザー.png'], b.x, b.y, 58, b.angle);
+      } else if (b.kind === 'missile') {
+        drawSpritePreserveAspect(assets.images['サイバービットローンチミサイル.png'], b.x, b.y, 58, b.angle + Math.PI / 2);
+      }
+    });
+
+    // 自機弾描画
+    playerBullets.forEach(pb => {
+      const spriteMap = {
+        metal_bullet: { name: 'メタルバレット.png', h: 28 },
+        metal_223: { name: 'メタル223弾.png', h: 46 },
+        metal_missile: { name: 'メタルミサイル.png', h: 32 }
+      };
+      const cfg = spriteMap[pb.type];
+      const ang = Math.atan2(pb.vy, pb.vx) + Math.PI / 2;
+      drawSpritePreserveAspect(assets.images[cfg.name], pb.x, pb.y, cfg.h, ang);
+    });
+
+    // 敵弾描画
+    enemyBullets.forEach(eb => {
+      const spriteMap = {
+        cyber_bullet: { name: 'サイバーバレット.png', h: 26 },
+        cyber_missile: { name: 'サイバーミサイル.png', h: 34 },
+        bullet_223: { name: '223弾.png', h: 44 },
+        soul_223: { name: 'ソウルエネルギー223弾.png', h: 68 },
+        freeze_ball: { name: 'フリーズボール.png', h: 28 }
+      };
+      const cfg = spriteMap[eb.type];
+      drawSpritePreserveAspect(assets.images[cfg.name], eb.x, eb.y, cfg.h, eb.angle || 0);
+    });
+
+    // マルチオプションジェット描画
+    options.forEach(opt => {
+      drawSpritePreserveAspect(assets.images['マルチオプションジェット.png'], opt.x, opt.y, 44);
+    });
+
+    // 自機（暁月夢生）描画
+    if (player) {
+      const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0;
+      if (!blink) {
+        drawSpritePreserveAspect(assets.images['暁月夢生のスプライト.png'], player.x, player.y, 92);
+      }
+      // 凍結中エフェクト
+      if (player.frozenTimer > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.35)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(player.x, player.y, 34, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      // 低速移動時のみ当たり判定コアを可視化（仕様厳守）
+      if (player.isSlow) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(162, 228, 184, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(player.x, player.y, player.grazeRadius, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.fillStyle = '#f43f5e';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(player.x, player.y, player.radius + 1.5, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // パーティクル描画
+    particles.forEach(pt => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  /**
+   * ============================================================================
+   * 15. ゲーム終了処理（Game Over / Game Clear 厳密実装）
+   * ============================================================================
+   */
+  let endModeType = null; // 'gameover' | 'gameclear'
+  let endRegistered = false;
+
+  function triggerGameOver() {
+    if (isGamePaused) return;
+    isGamePaused = true;
+    sound.stopBGM();
+    endModeType = 'gameover';
+    endRegistered = false;
+
+    const titleEl = document.getElementById('endTitleText');
+    titleEl.textContent = 'Game Over';
+    titleEl.style.color = '#ef4444'; // 赤い文字
+
+    document.getElementById('endScoreText').textContent = `スコア:${Math.floor(state.スコア)}`;
+    document.getElementById('endTimeText').classList.add('hidden');
+    document.getElementById('endInputSection').classList.remove('hidden');
+    document.getElementById('endThanksMessage').classList.add('hidden');
+    document.getElementById('playerNameInput').value = '';
+
+    switchScreen('end');
+    setTimeout(() => document.getElementById('playerNameInput').focus(), 60);
+  }
+
+  function triggerGameClear() {
+    if (isGamePaused) return;
+    isGamePaused = true;
+    sound.stopBGM();
+    endModeType = 'gameclear';
+    endRegistered = false;
+
+    // 仕様書通りのクリアボーナス計算
+    state.スコア += 100;
+    state.スコア += state.グレイズスコア * 1000;
+    const isNoMissNoDamage = (state.自機残機 === 3 && state.自機残りHP === state.自機HP);
+    if (isNoMissNoDamage) {
+      state.スコア += 100000;
+    }
+
+    const titleEl = document.getElementById('endTitleText');
+    titleEl.textContent = 'Game Clear';
+    titleEl.style.color = '#3b82f6'; // 青い文字
+
+    document.getElementById('endScoreText').textContent = `スコア:${Math.floor(state.スコア)}`;
+    const timeEl = document.getElementById('endTimeText');
+    timeEl.textContent = `タイム:${state.タイム.toFixed(2)}秒`;
+    timeEl.classList.remove('hidden');
+
+    document.getElementById('endInputSection').classList.remove('hidden');
+    document.getElementById('endThanksMessage').classList.add('hidden');
+    document.getElementById('playerNameInput').value = '';
+
+    switchScreen('end');
+    setTimeout(() => document.getElementById('playerNameInput').focus(), 60);
+  }
+
+  function submitEndRecord() {
+    if (endRegistered) return;
+    endRegistered = true;
+    sound.playSE('決定ボタンを押す9.mp3');
+
+    const rawName = document.getElementById('playerNameInput').value.trim();
+    const playerName = rawName || '暁月夢生';
+    const finalScore = Math.floor(state.スコア);
+    const finalTime = Number(state.タイム.toFixed(2));
+
+    document.getElementById('endInputSection').classList.add('hidden');
+    const msgEl = document.getElementById('endThanksMessage');
+    msgEl.classList.remove('hidden');
+
+    if (endModeType === 'gameover') {
+      registerRecord(`${state.難易度}スコア`, playerName, finalScore);
+      msgEl.textContent = 'Thank you for playing this game.';
+      msgEl.style.color = '#3b82f6'; // 青い文字
+    } else {
+      registerRecord(`${state.難易度}スコア`, playerName, finalScore);
+      registerRecord(`${state.難易度}タイム`, playerName, finalTime);
+
+      const isNoMissNoDamage = (state.自機残機 === 3 && state.自機残りHP === state.自機HP);
+      if (state.難易度 === 'Hard') {
+        if (state.操作モード === 'スタンダード') {
+          msgEl.textContent = 'Change level with T key!';
+        } else {
+          msgEl.textContent = 'Press level-button 4times/second!';
+        }
+        msgEl.style.color = '#ef4444'; // 赤い文字
+      } else if (isNoMissNoDamage) {
+        if (state.難易度 === 'True') {
+          msgEl.textContent = 'Complete!';
+        } else {
+          msgEl.textContent = 'Perfect!';
+        }
+        msgEl.style.color = '#3EB489'; // ミントグリーンの文字
+      } else {
+        msgEl.textContent = 'Thank you for playing this game.';
+        msgEl.style.color = '#38bdf8'; // ミントブルーの文字
+      }
+    }
+
+    // 3秒待ってからタイトル画面へ戻る
+    setTimeout(() => {
+      switchScreen('title');
+    }, 3000);
+  }
+
+  document.getElementById('playerNameInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitEndRecord();
+    }
+  });
+  document.getElementById('endSubmitBtn').addEventListener('click', submitEndRecord);
+
+  /**
+   * ============================================================================
+   * 16. アプリ起動＆アニメーションループ開始
+   * ============================================================================
+   */
+  let lastTimestamp = 0;
+
+  function mainLoop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+
+    pollGamepad();
+    updateGame(dt);
+    renderGame();
+
+    requestAnimationFrame(mainLoop);
+  }
+
+  window.onload = function () {
+    autoLoadAssets();
+    switchScreen('title');
+    requestAnimationFrame(mainLoop);
+  };
+})();
+</script>
+</body>
+</html>
